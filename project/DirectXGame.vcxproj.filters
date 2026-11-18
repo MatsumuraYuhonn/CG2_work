@@ -189,19 +189,22 @@
     <ClInclude Include="MTEngine\Game\Player.h">
       <Filter>Game</Filter>
     </ClInclude>
-    <ClInclude Include="TitleScnene.h">
+    <ClInclude Include="MTEngine\Game\TitleScnene.h">
       <Filter>Game</Filter>
     </ClInclude>
-    <ClInclude Include="ClearScene.h">
+    <ClInclude Include="MTEngine\Game\ClearScene.h">
       <Filter>Game</Filter>
     </ClInclude>
-    <ClInclude Include="GameOverScene.h">
+    <ClInclude Include="MTEngine\Game\GameOverScene.h">
       <Filter>Game</Filter>
     </ClInclude>
-    <ClInclude Include="GameScene.h">
+    <ClInclude Include="MTEngine\Game\GameScene.h">
       <Filter>Game</Filter>
     </ClInclude>
-    <ClInclude Include="PlayerBulletManager.h">
+    <ClInclude Include="MTEngine\Game\PlayerBulletManager.h">
+      <Filter>Game</Filter>
+    </ClInclude>
+    <ClInclude Include="MTEngine\Game\Enemy.h">
       <Filter>Game</Filter>
     </ClInclude>
   </ItemGroup>
@@ -323,19 +326,19 @@
     <ClCompile Include="MTEngine\Game\Player.cpp">
       <Filter>Game</Filter>
     </ClCompile>
-    <ClCompile Include="ClearScene.cpp">
+    <ClCompile Include="MTEngine\Game\ClearScene.cpp">
       <Filter>Game</Filter>
     </ClCompile>
-    <ClCompile Include="GameOverScene.cpp">
+    <ClCompile Include="MTEngine\Game\GameOverScene.cpp">
       <Filter>Game</Filter>
     </ClCompile>
-    <ClCompile Include="GameScene.cpp">
+    <ClCompile Include="MTEngine\Game\GameScene.cpp">
       <Filter>Game</Filter>
     </ClCompile>
-    <ClCompile Include="PlayerBulletManager.cpp">
+    <ClCompile Include="MTEngine\Game\PlayerBulletManager.cpp">
       <Filter>Game</Filter>
     </ClCompile>
-    <ClCompile Include="TitleScnene.cpp">
+    <ClCompile Include="MTEngine\Game\TitleScnene.cpp">
       <Filter>Game</Filter>
     </ClCompile>
   </ItemGroup>

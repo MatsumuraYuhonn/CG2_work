@@ -13,7 +13,7 @@ class PlayerBulletManager {
 public:
     bool Initialize(MTEngine::Scene& scene);
 
-    void Update(
+    bool Update(
         float deltaTime,
         const MTEngine::Vector3& playerPosition,
         const MTEngine::Vector3& targetPosition);
@@ -31,7 +31,9 @@ private:
         const MTEngine::Vector3& playerPosition,
         const MTEngine::Vector3& targetPosition);
 
-    void UpdateBullets(float deltaTime);
+    bool UpdateBullets(
+        float deltaTime,
+        const MTEngine::Vector3& targetPosition);
 
     MTEngine::Scene* scene_ = nullptr;
     std::vector<Bullet> bullets_;
@@ -42,4 +44,5 @@ private:
     static constexpr float kBulletSpeed = 15.0f;
     static constexpr float kBulletLifeTime = 3.0f;
     static constexpr float kSpawnDistance = 0.8f;
+    static constexpr float kHitRadius = 0.75f;
 };

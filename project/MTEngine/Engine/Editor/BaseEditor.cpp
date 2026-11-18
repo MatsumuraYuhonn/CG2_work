@@ -655,6 +655,17 @@ namespace MTEngine {
                     "%s",
                     selectedObject->modelPath.c_str());
 
+                if (selectedObject->name == "Enemy") {
+                    ImGui::Separator();
+                    ImGui::Text("Enemy");
+                    ImGui::DragInt(
+                        "HP",
+                        &selectedObject->hp,
+                        1.0f,
+                        1,
+                        100000);
+                }
+
             } else {
                 selectedObjectId_ = 0;
                 ImGui::TextDisabled("No object selected");

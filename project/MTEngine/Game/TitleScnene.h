@@ -1,5 +1,16 @@
 #pragma once
-class TitleScnene
-{
+
+namespace MTEngine {
+    class Input;
+}
+
+class TitleScnene {
+public:
+    void Initialize(MTEngine::Input& input);
+    bool Update() const;
+    void Draw() const;
+
+private:
+    MTEngine::Input* input_ = nullptr;
 };
 

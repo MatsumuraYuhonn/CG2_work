@@ -15,13 +15,13 @@ bool PlayerBulletManager::Initialize(
     return true;
 }
 
-void PlayerBulletManager::Update(
+bool PlayerBulletManager::Update(
     float deltaTime,
     const MTEngine::Vector3& playerPosition,
     const MTEngine::Vector3& targetPosition) {
 
     if (!scene_) {
-        return;
+        return false;
     }
 
     fireTimer_ -= deltaTime;
@@ -31,7 +31,7 @@ void PlayerBulletManager::Update(
         fireTimer_ = kFireInterval;
     }
 
-    UpdateBullets(deltaTime);
+    return UpdateBullets(deltaTime, targetPosition);
 }
 
 void PlayerBulletManager::Fire(
@@ -99,11 +99,12 @@ void PlayerBulletManager::Fire(
     bullets_.push_back(bullet);
 }
 
-void PlayerBulletManager::UpdateBullets(
-    float deltaTime) {
+bool PlayerBulletManager::UpdateBullets(
+    float deltaTime,
+    const MTEngine::Vector3& targetPosition) {
 
     if (!scene_) {
-        return;
+        return false;
     }
 
     auto iterator = bullets_.begin();
@@ -137,8 +138,27 @@ void PlayerBulletManager::UpdateBullets(
             kBulletSpeed *
             deltaTime;
 
+        const float differenceX =
+            object->transform.translate.x - targetPosition.x;
+        const float differenceY =
+            object->transform.translate.y - targetPosition.y;
+        const float differenceZ =
+            object->transform.translate.z - targetPosition.z;
+        const float distanceSquared =
+            differenceX * differenceX +
+            differenceY * differenceY +
+            differenceZ * differenceZ;
+
+        if (distanceSquared <= kHitRadius * kHitRadius) {
+            scene_->RemoveObject(iterator->objectId);
+            bullets_.erase(iterator);
+            return true;
+        }
+
         ++iterator;
     }
+
+    return false;
 }
 
 void PlayerBulletManager::Clear() {

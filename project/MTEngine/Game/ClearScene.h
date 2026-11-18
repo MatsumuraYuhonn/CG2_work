@@ -1,5 +1,16 @@
 #pragma once
-class ClearScene
-{
+
+namespace MTEngine {
+    class Input;
+}
+
+class ClearScene {
+public:
+    void Initialize(MTEngine::Input& input);
+    bool Update() const;
+    void Draw() const;
+
+private:
+    MTEngine::Input* input_ = nullptr;
 };
 

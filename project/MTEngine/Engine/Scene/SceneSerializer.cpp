@@ -24,6 +24,7 @@ namespace MTEngine {
                 {"id", object.id},
                 {"name", object.name},
                 {"modelPath", object.modelPath },
+                {"hp", object.hp},
 
                 {
                     "transform",
@@ -137,6 +138,8 @@ namespace MTEngine {
 
                 object.modelPath =
                     objectData.at("modelPath").get<std::string>();
+
+                object.hp = objectData.value("hp", 0);
 
                 object.transform.translate = {
                     position.at(0).get<float>(),
