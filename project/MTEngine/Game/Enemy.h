@@ -248,9 +248,13 @@ private:
 
     struct Meteor {
         uint64_t objectId = 0;
-        uint64_t shadowObjectId = 0;
+        uint64_t damageIndicatorObjectId = 0;
+        uint64_t countdownRingObjectId = 0;
+        uint64_t impactFlashObjectId = 0;
         float startHeight = 0.0f;
+        float impactTimer = 0.0f;
         bool isActive = false;
+        bool isImpacting = false;
     };
 
     bool IsUsingUltimate() const {
@@ -455,10 +459,16 @@ private:
             Meteor meteor;
             meteor.objectId = scene_->CreateObject(
                 "Meteor",
-                "MTEngine/Assets/Resources/ball/ball.obj");
-            meteor.shadowObjectId = scene_->CreateObject(
-                "MeteorShadow",
-                "MTEngine/Assets/Resources/shadow/shadow.obj");
+                "MTEngine/Assets/Resources/meteor/volcanic_meteor.obj");
+            meteor.damageIndicatorObjectId = scene_->CreateObject(
+                "MeteorDamageIndicator",
+                "MTEngine/Assets/Resources/meteor/meteor_damage_indicator.obj");
+            meteor.countdownRingObjectId = scene_->CreateObject(
+                "MeteorCountdownRing",
+                "MTEngine/Assets/Resources/meteor/meteor_countdown_ring.obj");
+            meteor.impactFlashObjectId = scene_->CreateObject(
+                "MeteorImpactFlash",
+                "MTEngine/Assets/Resources/meteor/meteor_impact_flash.obj");
             meteors_.push_back(meteor);
             DeactivateMeteor(meteors_.back());
         }
@@ -476,10 +486,17 @@ private:
 
         MTEngine::SceneObject* meteorObject =
             scene_->FindObject(meteor.objectId);
-        MTEngine::SceneObject* shadowObject =
-            scene_->FindObject(meteor.shadowObjectId);
+        MTEngine::SceneObject* damageIndicatorObject =
+            scene_->FindObject(meteor.damageIndicatorObjectId);
+        MTEngine::SceneObject* countdownRingObject =
+            scene_->FindObject(meteor.countdownRingObjectId);
+        MTEngine::SceneObject* impactFlashObject =
+            scene_->FindObject(meteor.impactFlashObjectId);
 
-        if (!meteorObject || !shadowObject) {
+        if (!meteorObject ||
+            !damageIndicatorObject ||
+            !countdownRingObject ||
+            !impactFlashObject) {
             meteor.isActive = false;
             return;
         }
@@ -496,29 +513,61 @@ private:
             kMeteorScale
         };
 
-        shadowObject->transform.translate = {
+        damageIndicatorObject->transform.translate = {
             positionX,
-            kMeteorShadowGroundHeight,
+            kMeteorDamageIndicatorGroundHeight,
             positionZ
         };
-        shadowObject->transform.rotate = {
-            kMeteorShadowGroundRotation,
+        damageIndicatorObject->transform.rotate = {
+            kMeteorIndicatorGroundRotation,
             0.0f,
             0.0f
         };
-        shadowObject->transform.scale = {
-            kMeteorShadowMinimumScale,
-            kMeteorShadowMinimumScale,
+        damageIndicatorObject->transform.scale = {
+            kMeteorHitRadius,
+            kMeteorHitRadius,
             1.0f
         };
 
+        countdownRingObject->transform.translate = {
+            positionX,
+            kMeteorCountdownRingGroundHeight,
+            positionZ
+        };
+        countdownRingObject->transform.rotate = {
+            kMeteorIndicatorGroundRotation,
+            0.0f,
+            0.0f
+        };
+        countdownRingObject->transform.scale = {
+            kMeteorHitRadius,
+            kMeteorHitRadius,
+            1.0f
+        };
+
+        impactFlashObject->transform.translate = {
+            positionX,
+            kMeteorImpactFlashGroundHeight,
+            positionZ
+        };
+        impactFlashObject->transform.rotate = {
+            kMeteorIndicatorGroundRotation,
+            0.0f,
+            0.0f
+        };
+        impactFlashObject->transform.scale = {};
+
         meteor.startHeight = height;
+        meteor.impactTimer = 0.0f;
         meteor.isActive = true;
+        meteor.isImpacting = false;
     }
 
     void DeactivateMeteor(Meteor& meteor) {
         meteor.isActive = false;
         meteor.startHeight = 0.0f;
+        meteor.impactTimer = 0.0f;
+        meteor.isImpacting = false;
 
         if (!scene_) {
             return;
@@ -535,15 +584,37 @@ private:
             meteorObject->transform.scale = {};
         }
 
-        MTEngine::SceneObject* shadowObject =
-            scene_->FindObject(meteor.shadowObjectId);
-        if (shadowObject) {
-            shadowObject->transform.translate = {
+        MTEngine::SceneObject* damageIndicatorObject =
+            scene_->FindObject(meteor.damageIndicatorObjectId);
+        if (damageIndicatorObject) {
+            damageIndicatorObject->transform.translate = {
                 0.0f,
                 kMeteorPoolHiddenHeight,
                 0.0f
             };
-            shadowObject->transform.scale = {};
+            damageIndicatorObject->transform.scale = {};
+        }
+
+        MTEngine::SceneObject* countdownRingObject =
+            scene_->FindObject(meteor.countdownRingObjectId);
+        if (countdownRingObject) {
+            countdownRingObject->transform.translate = {
+                0.0f,
+                kMeteorPoolHiddenHeight,
+                0.0f
+            };
+            countdownRingObject->transform.scale = {};
+        }
+
+        MTEngine::SceneObject* impactFlashObject =
+            scene_->FindObject(meteor.impactFlashObjectId);
+        if (impactFlashObject) {
+            impactFlashObject->transform.translate = {
+                0.0f,
+                kMeteorPoolHiddenHeight,
+                0.0f
+            };
+            impactFlashObject->transform.scale = {};
         }
     }
 
@@ -561,7 +632,10 @@ private:
         if (scene_) {
             for (const Meteor& meteor : meteors_) {
                 scene_->RemoveObject(meteor.objectId);
-                scene_->RemoveObject(meteor.shadowObjectId);
+                scene_->RemoveObject(
+                    meteor.damageIndicatorObjectId);
+                scene_->RemoveObject(meteor.countdownRingObjectId);
+                scene_->RemoveObject(meteor.impactFlashObjectId);
             }
         }
 
@@ -791,7 +865,7 @@ private:
 
         const uint64_t bulletObjectId = scene_->CreateObject(
             "EnemyBullet",
-            "MTEngine/Assets/Resources/block/block.obj");
+            "MTEngine/Assets/Resources/projectile/boss_energy_bullet.obj");
         MTEngine::SceneObject* bulletObject =
             scene_->FindObject(bulletObjectId);
 
@@ -1000,7 +1074,7 @@ private:
                 minionObject->transform.translate.z +=
                     differenceZ * kMinionSpeed * deltaTime;
                 minionObject->transform.rotate.y =
-                    std::atan2(differenceX, differenceZ);
+                    std::atan2(-differenceX, differenceZ);
             }
 
             ++iterator;
@@ -1028,11 +1102,32 @@ private:
 
             MTEngine::SceneObject* meteorObject =
                 scene_->FindObject(iterator->objectId);
-            MTEngine::SceneObject* shadowObject =
-                scene_->FindObject(iterator->shadowObjectId);
+            MTEngine::SceneObject* damageIndicatorObject =
+                scene_->FindObject(
+                    iterator->damageIndicatorObjectId);
+            MTEngine::SceneObject* countdownRingObject =
+                scene_->FindObject(
+                    iterator->countdownRingObjectId);
+            MTEngine::SceneObject* impactFlashObject =
+                scene_->FindObject(
+                    iterator->impactFlashObjectId);
 
-            if (!meteorObject || !shadowObject) {
+            if (!meteorObject ||
+                !damageIndicatorObject ||
+                !countdownRingObject ||
+                !impactFlashObject) {
                 iterator->isActive = false;
+                ++iterator;
+                continue;
+            }
+
+            if (iterator->isImpacting) {
+                iterator->impactTimer -= deltaTime;
+
+                if (iterator->impactTimer <= 0.0f) {
+                    DeactivateMeteor(*iterator);
+                }
+
                 ++iterator;
                 continue;
             }
@@ -1044,36 +1139,37 @@ private:
             meteorObject->transform.rotate.z +=
                 kMeteorRotationSpeed * deltaTime;
 
-            if (shadowObject) {
-                const float fallDistance =
-                    iterator->startHeight - kMeteorGroundHeight;
-                float heightRate = 0.0f;
+            const float fallDistance =
+                iterator->startHeight - kMeteorGroundHeight;
+            float heightRate = 0.0f;
 
-                if (fallDistance > 0.001f) {
-                    heightRate =
-                        (meteorObject->transform.translate.y -
-                         kMeteorGroundHeight) /
-                        fallDistance;
-                }
-
-                if (heightRate < 0.0f) {
-                    heightRate = 0.0f;
-                }
-
-                if (heightRate > 1.0f) {
-                    heightRate = 1.0f;
-                }
-
-                const float shadowScale =
-                    kMeteorShadowMaximumScale -
-                    (kMeteorShadowMaximumScale -
-                     kMeteorShadowMinimumScale) * heightRate;
-                shadowObject->transform.scale = {
-                    shadowScale,
-                    shadowScale,
-                    1.0f
-                };
+            if (fallDistance > 0.001f) {
+                heightRate =
+                    (meteorObject->transform.translate.y -
+                     kMeteorGroundHeight) /
+                    fallDistance;
             }
+
+            if (heightRate < 0.0f) {
+                heightRate = 0.0f;
+            }
+
+            if (heightRate > 1.0f) {
+                heightRate = 1.0f;
+            }
+
+            float countdownRingScale =
+                kMeteorHitRadius * heightRate;
+            if (countdownRingScale <
+                kMeteorCountdownRingMinimumScale) {
+                countdownRingScale =
+                    kMeteorCountdownRingMinimumScale;
+            }
+            countdownRingObject->transform.scale = {
+                countdownRingScale,
+                countdownRingScale,
+                1.0f
+            };
 
             if (meteorObject->transform.translate.y >
                 kMeteorGroundHeight) {
@@ -1094,8 +1190,18 @@ private:
                 didHitPlayer = true;
             }
 
+            meteorObject->transform.translate.y =
+                kMeteorGroundHeight;
+            countdownRingObject->transform.scale = {};
+            impactFlashObject->transform.scale = {
+                kMeteorHitRadius,
+                kMeteorHitRadius,
+                1.0f
+            };
+            iterator->isImpacting = true;
+            iterator->impactTimer =
+                kMeteorImpactHoldDuration;
             didMeteorImpactThisFrame_ = true;
-            DeactivateMeteor(*iterator);
             ++iterator;
         }
 
@@ -1161,7 +1267,7 @@ private:
 
     static constexpr float kSummonRecoveryDuration = 0.7f;
     static constexpr float kMinionSpawnDistance = 2.0f;
-    static constexpr float kMinionScale = 0.5f;
+    static constexpr float kMinionScale = 0.9f;
     static constexpr float kMinionSpeed = 2.5f;
     static constexpr float kMinionLifeTime = 8.0f;
     static constexpr float kMinionHitRadius = 0.7f;
@@ -1172,9 +1278,9 @@ private:
     static constexpr float kUltimateInterval = 12.0f;
     static constexpr int kMeteorCount = 10;
     static constexpr float kMeteorAttackDuration = 4.0f;
-    static constexpr float kMeteorMinimumSpawnHeight = 12.0f;
-    static constexpr float kMeteorMaximumSpawnHeight = 20.0f;
-    static constexpr float kMeteorFallSpeed = 8.0f;
+    static constexpr float kMeteorMinimumSpawnHeight = 14.4f;
+    static constexpr float kMeteorMaximumSpawnHeight = 20.4f;
+    static constexpr float kMeteorFallSpeed = 6.0f;
     static constexpr float kMeteorRotationSpeed = 3.0f;
     static constexpr float kMeteorScale = 2.4f;
     static constexpr float kMeteorGroundHeight = 2.4f;
@@ -1182,10 +1288,13 @@ private:
     static constexpr float kMeteorFieldMargin = 4.5f;
     static constexpr float kMeteorFallbackFieldHalfSize = 18.0f;
     static constexpr float kMeteorSeparationPadding = 0.25f;
-    static constexpr float kMeteorShadowMaximumScale = 3.0f;
-    static constexpr float kMeteorShadowMinimumScale = 1.0f;
-    static constexpr float kMeteorShadowGroundHeight = 0.03f;
-    static constexpr float kMeteorShadowGroundRotation = 1.570796327f;
+    static constexpr float kMeteorDamageIndicatorGroundHeight = 0.03f;
+    static constexpr float kMeteorCountdownRingGroundHeight = 0.04f;
+    static constexpr float kMeteorImpactFlashGroundHeight = 0.05f;
+    static constexpr float kMeteorIndicatorGroundRotation =
+        1.570796327f;
+    static constexpr float kMeteorCountdownRingMinimumScale = 0.05f;
+    static constexpr float kMeteorImpactHoldDuration = 0.15f;
     static constexpr float kMeteorPoolHiddenHeight = -1000.0f;
     static constexpr int kMeteorLayoutAttempts = 10;
     static constexpr int kMeteorPositionAttempts = 100;

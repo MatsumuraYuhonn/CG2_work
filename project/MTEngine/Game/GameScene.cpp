@@ -130,6 +130,9 @@ GameSceneResult GameScene::Update(float deltaTime) {
 
     const MTEngine::Vector3 enemyPosition =
         enemyObject->transform.translate;
+
+    player_->FaceTarget(enemyPosition);
+
     const bool didHitEnemy = playerBulletManager_->Update(
         deltaTime,
         playerPosition,

@@ -125,11 +125,31 @@ void Player::Update(float deltaTime) {
     object->transform.translate.z +=
         moveZ * moveSpeed * deltaTime;
 
-    // 移動方向へ回転
-    if (length > 0.001f) {
-        object->transform.rotate.y =
-            std::atan2(moveX, moveZ);
+}
+
+void Player::FaceTarget(
+    const MTEngine::Vector3& targetPosition) {
+
+    MTEngine::SceneObject* object = GetSceneObject();
+
+    if (!object) {
+        return;
     }
+
+    const float directionX =
+        targetPosition.x - object->transform.translate.x;
+    const float directionZ =
+        targetPosition.z - object->transform.translate.z;
+    const float directionLength = std::sqrt(
+        directionX * directionX +
+        directionZ * directionZ);
+
+    if (directionLength <= 0.001f) {
+        return;
+    }
+
+    object->transform.rotate.y =
+        std::atan2(-directionX, directionZ);
 }
 
 bool Player::IsDodging() const {

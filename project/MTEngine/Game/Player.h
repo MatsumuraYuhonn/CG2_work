@@ -6,6 +6,7 @@ namespace MTEngine {
     class Input;
     class Scene;
     struct SceneObject;
+    struct Vector3;
 }
 
 class Player {
@@ -15,6 +16,8 @@ public:
         MTEngine::Input& input);
 
     void Update(float deltaTime);
+
+    void FaceTarget(const MTEngine::Vector3& targetPosition);
 
     bool IsDodging() const;
 

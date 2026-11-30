@@ -46,10 +46,29 @@ void PlayerBulletManager::Fire(
         return;
     }
 
+    const float targetDirectionX =
+        targetPosition.x - playerPosition.x;
+    const float targetDirectionZ =
+        targetPosition.z - playerPosition.z;
+    const float horizontalLength = std::sqrt(
+        targetDirectionX * targetDirectionX +
+        targetDirectionZ * targetDirectionZ);
+
+    if (horizontalLength <= 0.001f) {
+        return;
+    }
+
+    const float frontX =
+        targetDirectionX / horizontalLength;
+    const float frontZ =
+        targetDirectionZ / horizontalLength;
+
     MTEngine::Vector3 spawnPosition{};
-    spawnPosition.x = playerPosition.x;
+    spawnPosition.x =
+        playerPosition.x + frontX * kSpawnDistance;
     spawnPosition.y = playerPosition.y + 0.5f;
-    spawnPosition.z = playerPosition.z;
+    spawnPosition.z =
+        playerPosition.z + frontZ * kSpawnDistance;
 
     MTEngine::Vector3 direction{};
     direction.x = targetPosition.x - spawnPosition.x;
@@ -71,7 +90,7 @@ void PlayerBulletManager::Fire(
 
     const uint64_t objectId = scene_->CreateObject(
         "PlayerBullet",
-        "MTEngine/Assets/Resources/block/block.obj");
+        "MTEngine/Assets/Resources/projectile/player_energy_bullet.obj");
 
     MTEngine::SceneObject* object =
         scene_->FindObject(objectId);
@@ -80,14 +99,7 @@ void PlayerBulletManager::Fire(
         return;
     }
 
-    object->transform.translate.x =
-        spawnPosition.x + direction.x * kSpawnDistance;
-
-    object->transform.translate.y =
-        spawnPosition.y + direction.y * kSpawnDistance;
-
-    object->transform.translate.z =
-        spawnPosition.z + direction.z * kSpawnDistance;
+    object->transform.translate = spawnPosition;
 
     object->transform.scale = {
         0.2f,
