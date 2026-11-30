@@ -16,7 +16,8 @@ public:
     bool Update(
         float deltaTime,
         const MTEngine::Vector3& playerPosition,
-        const MTEngine::Vector3& targetPosition);
+        const MTEngine::Vector3& targetPosition,
+        float targetRadius);
 
     void Clear();
 
@@ -33,7 +34,8 @@ private:
 
     bool UpdateBullets(
         float deltaTime,
-        const MTEngine::Vector3& targetPosition);
+        const MTEngine::Vector3& targetPosition,
+        float targetRadius);
 
     MTEngine::Scene* scene_ = nullptr;
     std::vector<Bullet> bullets_;
@@ -44,5 +46,5 @@ private:
     static constexpr float kBulletSpeed = 15.0f;
     static constexpr float kBulletLifeTime = 3.0f;
     static constexpr float kSpawnDistance = 0.8f;
-    static constexpr float kHitRadius = 0.75f;
+    static constexpr float kBulletCollisionRadius = 0.2f;
 };

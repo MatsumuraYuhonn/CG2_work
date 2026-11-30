@@ -31,7 +31,7 @@ namespace MTEngine {
         std::vector<MeshData> meshes;
     };
 
-    // 前方宣言 (TextureManagerの実装に合わせて適宜調整してください)
+    // 前方宣言 
     class TextureManager;
 
     class Model {

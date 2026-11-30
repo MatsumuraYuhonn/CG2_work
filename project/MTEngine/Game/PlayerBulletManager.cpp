@@ -18,7 +18,8 @@ bool PlayerBulletManager::Initialize(
 bool PlayerBulletManager::Update(
     float deltaTime,
     const MTEngine::Vector3& playerPosition,
-    const MTEngine::Vector3& targetPosition) {
+    const MTEngine::Vector3& targetPosition,
+    float targetRadius) {
 
     if (!scene_) {
         return false;
@@ -31,7 +32,10 @@ bool PlayerBulletManager::Update(
         fireTimer_ = kFireInterval;
     }
 
-    return UpdateBullets(deltaTime, targetPosition);
+    return UpdateBullets(
+        deltaTime,
+        targetPosition,
+        targetRadius);
 }
 
 void PlayerBulletManager::Fire(
@@ -101,7 +105,8 @@ void PlayerBulletManager::Fire(
 
 bool PlayerBulletManager::UpdateBullets(
     float deltaTime,
-    const MTEngine::Vector3& targetPosition) {
+    const MTEngine::Vector3& targetPosition,
+    float targetRadius) {
 
     if (!scene_) {
         return false;
@@ -148,8 +153,10 @@ bool PlayerBulletManager::UpdateBullets(
             differenceX * differenceX +
             differenceY * differenceY +
             differenceZ * differenceZ;
+        const float hitRadius =
+            targetRadius + kBulletCollisionRadius;
 
-        if (distanceSquared <= kHitRadius * kHitRadius) {
+        if (distanceSquared <= hitRadius * hitRadius) {
             scene_->RemoveObject(iterator->objectId);
             bullets_.erase(iterator);
             return true;

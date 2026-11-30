@@ -90,15 +90,20 @@ GameSceneResult GameScene::Update(float deltaTime) {
         return GameSceneResult::GameOver;
     }
 
-    gameCamera_->Update(
-        *input_,
-        playerObject->transform.translate);
-
     const MTEngine::Vector3 playerPosition =
         playerObject->transform.translate;
-    const bool didEnemyBulletHitPlayer = enemy_.Update(
+    const bool didEnemyAttackHitPlayer = enemy_.Update(
         deltaTime,
         playerPosition);
+
+    if (enemy_.DidMeteorImpactThisFrame()) {
+        gameCamera_->StartShake();
+    }
+
+    gameCamera_->Update(
+        *input_,
+        playerPosition,
+        deltaTime);
 
     playerObject = player_->GetSceneObject();
     enemyObject = enemy_.GetSceneObject();
@@ -108,11 +113,13 @@ GameSceneResult GameScene::Update(float deltaTime) {
     }
 
     if (enemyObject) {
-        KeepInsideField(*enemyObject, kEnemyRadius);
+        KeepInsideField(
+            *enemyObject,
+            enemy_.GetCollisionRadius());
     }
 
     if (!player_->IsDodging() &&
-        (didEnemyBulletHitPlayer ||
+        (didEnemyAttackHitPlayer ||
          enemy_.IsTouchingPlayer(*playerObject))) {
         return GameSceneResult::GameOver;
     }
@@ -126,7 +133,8 @@ GameSceneResult GameScene::Update(float deltaTime) {
     const bool didHitEnemy = playerBulletManager_->Update(
         deltaTime,
         playerPosition,
-        enemyPosition);
+        enemyPosition,
+        enemy_.GetCollisionRadius());
 
     if (didHitEnemy) {
         enemy_.TakeDamage(1);

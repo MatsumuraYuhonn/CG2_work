@@ -47,6 +47,5 @@ private:
     uint64_t fieldObjectId_ = 0;
 
     static constexpr float kPlayerRadius = 0.5f;
-    static constexpr float kEnemyRadius = 0.75f;
 };
 
