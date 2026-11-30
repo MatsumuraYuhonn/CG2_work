@@ -87,6 +87,20 @@ namespace MTEngine {
         return true;
     }
 
+    bool TextureManager::TryGetTextureSize(
+        const std::string& filePath,
+        Vector2& textureSize) const {
+
+        auto it = textures_.find(filePath);
+        if (it == textures_.end()) {
+            return false;
+        }
+
+        textureSize.x = static_cast<float>(it->second.metadata.width);
+        textureSize.y = static_cast<float>(it->second.metadata.height);
+        return true;
+    }
+
     bool TextureManager::LoadTextureFile(
         const std::string& filePath,
         DirectX::ScratchImage& mipImages) {
