@@ -43,6 +43,7 @@ namespace MTEngine {
 
         // 各種ゲッター
         ID3D12GraphicsCommandList* GetCommandList() const { return dx12Device_->GetCommandList().Get(); }
+        ID3D12Device* GetDevice() const { return dx12Device_->GetDevice().Get(); }
         DescriptorHeapManager* GetSrvHeapManager() { return &srvHeapManager_; }
         D3D12_GPU_DESCRIPTOR_HANDLE GetSceneTextureHandle() const { return sceneTextureSrvHandleGPU_; }
 

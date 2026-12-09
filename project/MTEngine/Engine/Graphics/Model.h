@@ -19,6 +19,7 @@ namespace MTEngine {
     };
 
     struct MaterialData {
+        Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
         std::string textureFilePath;
     };
 

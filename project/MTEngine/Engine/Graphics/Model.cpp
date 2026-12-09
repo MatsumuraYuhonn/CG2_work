@@ -159,6 +159,13 @@ namespace MTEngine {
                 s >> currentName;
                 materials[currentName] = MaterialData{};
             }
+            else if (identifier == "Kd") {
+                if (!currentName.empty()) {
+                    Vector4& color = materials[currentName].color;
+                    s >> color.x >> color.y >> color.z;
+                    color.w = 1.0f;
+                }
+            }
             else if (identifier == "map_Kd") {
                 std::string textureFilename;
                 std::getline(s >> std::ws, textureFilename);
@@ -220,6 +227,10 @@ namespace MTEngine {
 
             (*resource.materialBuffer)->color =
                 { 1.0f, 1.0f, 1.0f, 1.0f };
+            if (meshData.material.textureFilePath.empty()) {
+                (*resource.materialBuffer)->color =
+                    meshData.material.color;
+            }
             (*resource.materialBuffer)->enabledLighting = 0;
             (*resource.materialBuffer)->uvTransform = MakeIdentityMatrix();
             (*resource.materialBuffer)->lightingMode = 0;

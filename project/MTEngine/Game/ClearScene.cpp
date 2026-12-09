@@ -1,13 +1,66 @@
 #include "ClearScene.h"
 
+#include "MTEngine/Engine/Base/Window.h"
+#include "MTEngine/Engine/Graphics/PipelineManager.h"
+#include "MTEngine/Engine/Graphics/Renderer.h"
+#include "MTEngine/Engine/Graphics/Sprite.h"
+#include "MTEngine/Engine/Graphics/TextureManager.h"
 #include "MTEngine/Engine/Input/Input.h"
+#include "MTEngine/Engine/Math/Matrix.h"
 
-#ifdef USE_IMGUI
-#include "externals/imgui/imgui.h"
-#endif
+namespace {
+    MTEngine::Matrix4x4 MakeScreenProjectionMatrix() {
+        MTEngine::Matrix4x4 result{};
+        result.m[0][0] =
+            2.0f / static_cast<float>(MTEngine::Window::kClientWidth);
+        result.m[1][1] =
+            -2.0f / static_cast<float>(MTEngine::Window::kClientHeight);
+        result.m[2][2] = 1.0f;
+        result.m[3][0] = -1.0f;
+        result.m[3][1] = 1.0f;
+        result.m[3][3] = 1.0f;
+        return result;
+    }
+}
 
-void ClearScene::Initialize(MTEngine::Input& input) {
+bool ClearScene::Initialize(
+    MTEngine::Input& input,
+    MTEngine::Renderer& renderer) {
+
     input_ = &input;
+    renderer_ = &renderer;
+
+    Microsoft::WRL::ComPtr<ID3D12Device> device =
+        renderer.GetDevice();
+    Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> commandList =
+        renderer.GetCommandList();
+    textureManager_ = std::make_unique<MTEngine::TextureManager>();
+    textureManager_->Initialize(
+        device,
+        renderer.GetSrvHeapManager());
+
+    constexpr const char* kTexturePath =
+        "MTEngine/Assets/Resources/Scene/GameClear.png";
+
+    if (!textureManager_->Load(kTexturePath, commandList)) {
+        return false;
+    }
+
+    D3D12_GPU_DESCRIPTOR_HANDLE textureHandle{};
+    if (!textureManager_->TryGetGPUDescriptorHandle(
+        kTexturePath,
+        textureHandle)) {
+        return false;
+    }
+
+    sprite_ = std::make_unique<MTEngine::Sprite>();
+    sprite_->Initialize(
+        device,
+        MTEngine::Window::kClientWidth,
+        MTEngine::Window::kClientHeight,
+        textureHandle);
+    sprite_->Update(MakeScreenProjectionMatrix());
+    return true;
 }
 
 bool ClearScene::Update() const {
@@ -18,27 +71,18 @@ bool ClearScene::Update() const {
     return input_->TriggerKey(DIK_SPACE);
 }
 
-void ClearScene::Draw() const {
-#ifdef USE_IMGUI
-    const ImGuiViewport* viewport = ImGui::GetMainViewport();
-    const ImVec2 center = viewport->GetCenter();
+void ClearScene::Draw() {
+    if (!renderer_ || !sprite_) {
+        return;
+    }
 
-    ImGui::SetNextWindowPos(
-        center,
-        ImGuiCond_Always,
-        ImVec2(0.5f, 0.5f));
-    ImGui::SetNextWindowBgAlpha(0.85f);
-
-    const ImGuiWindowFlags flags =
-        ImGuiWindowFlags_AlwaysAutoResize |
-        ImGuiWindowFlags_NoDecoration |
-        ImGuiWindowFlags_NoMove |
-        ImGuiWindowFlags_NoSavedSettings;
-
-    ImGui::Begin("ClearScene", nullptr, flags);
-    ImGui::Text("GAME CLEAR!");
-    ImGui::Separator();
-    ImGui::Text("Press SPACE to return to Title");
-    ImGui::End();
-#endif
+    renderer_->SetPipelineState(
+        MTEngine::BlendMode::kBlendModeNormal,
+        MTEngine::DepthWriteMode::kDisable);
+    Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> commandList =
+        renderer_->GetCommandList();
+    sprite_->Draw(commandList, nullptr);
+    renderer_->SetPipelineState(
+        MTEngine::BlendMode::kBlendModeNormal,
+        MTEngine::DepthWriteMode::kEnable);
 }

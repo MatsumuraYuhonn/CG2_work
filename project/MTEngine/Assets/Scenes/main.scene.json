@@ -2,13 +2,14 @@
     "objects": [
         {
             "id": 1,
+            "hp": 3,
             "modelPath": "MTEngine/Assets/Resources/player_core/azure_core_striker.obj",
             "name": "Player",
             "transform": {
                 "position": [
-                    18.443178176879883,
+                    0.0,
                     0.5,
-                    7.854677677154541
+                    -8.0
                 ],
                 "rotation": [
                     0.0,
@@ -16,9 +17,9 @@
                     0.0
                 ],
                 "scale": [
-                    1.0,
-                    1.0,
-                    1.0
+                    1.2,
+                    1.2,
+                    1.2
                 ]
             }
         },
@@ -38,22 +39,22 @@
                     0.0
                 ],
                 "scale": [
-                    20.0,
-                    20.0,
+                    25.0,
+                    25.0,
                     10.0
                 ]
             }
         },
         {
             "id": 3,
-            "hp": 1000,
+            "hp": 500,
             "modelPath": "MTEngine/Assets/Resources/boss/volcanic_boss.obj",
             "name": "Enemy",
             "transform": {
                 "position": [
-                    7.927762031555176,
+                    0.0,
                     0.008919119834899902,
-                    13.347332954406738
+                    8.0
                 ],
                 "rotation": [
                     0.0,
@@ -64,6 +65,28 @@
                     4.0,
                     4.0,
                     4.0
+                ]
+            }
+        },
+        {
+            "id": 4,
+            "modelPath": "MTEngine/Assets/Resources/environment/volcanic_outer_terrain.obj",
+            "name": "VolcanicOuterTerrain",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
                 ]
             }
         }

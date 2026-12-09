@@ -16,7 +16,10 @@ bool Player::Initialize(
     dodgeDirectionZ_ = 0.0f;
     dodgeTimer_ = 0.0f;
     dodgeCooldownTimer_ = 0.0f;
+    damageInvincibilityTimer_ = 0.0f;
     isDodging_ = false;
+    didStartDodge_ = false;
+    didTakeDamage_ = false;
 
     for (const MTEngine::SceneObject& object : scene.GetObjects()) {
         if (object.name == "Player") {
@@ -44,6 +47,20 @@ void Player::Update(float deltaTime) {
     float moveZ = 0.0f;
     float moveSpeed = kMoveSpeed;
     isDodging_ = false;
+
+    if (damageInvincibilityTimer_ > 0.0f) {
+        damageInvincibilityTimer_ -= deltaTime;
+
+        if (damageInvincibilityTimer_ < 0.0f) {
+            damageInvincibilityTimer_ = 0.0f;
+        }
+
+        const int flashCount = static_cast<int>(
+            damageInvincibilityTimer_ / kDamageFlashInterval);
+        object->isVisible = flashCount % 2 == 0;
+    } else {
+        object->isVisible = true;
+    }
 
     if (dodgeCooldownTimer_ > 0.0f) {
         dodgeCooldownTimer_ -= deltaTime;
@@ -113,6 +130,7 @@ void Player::Update(float deltaTime) {
         dodgeTimer_ = kDodgeDuration;
         dodgeCooldownTimer_ = kDodgeCooldown;
         isDodging_ = true;
+        didStartDodge_ = true;
         moveX = dodgeDirectionX_;
         moveZ = dodgeDirectionZ_;
         moveSpeed = kDodgeSpeed;
@@ -152,8 +170,47 @@ void Player::FaceTarget(
         std::atan2(-directionX, directionZ);
 }
 
+void Player::TakeDamage(int damage) {
+    if (damage <= 0 || damageInvincibilityTimer_ > 0.0f) {
+        return;
+    }
+
+    MTEngine::SceneObject* object = GetSceneObject();
+
+    if (!object || object->hp <= 0) {
+        return;
+    }
+
+    object->hp -= damage;
+
+    if (object->hp < 0) {
+        object->hp = 0;
+    }
+
+    damageInvincibilityTimer_ = kDamageInvincibilityDuration;
+    object->isVisible = false;
+    didTakeDamage_ = true;
+}
+
+bool Player::IsDead() const {
+    const MTEngine::SceneObject* object = GetSceneObject();
+    return !object || object->hp <= 0;
+}
+
 bool Player::IsDodging() const {
     return isDodging_;
+}
+
+bool Player::ConsumeDodgeStarted() {
+    const bool didStartDodge = didStartDodge_;
+    didStartDodge_ = false;
+    return didStartDodge;
+}
+
+bool Player::ConsumeDamageTaken() {
+    const bool didTakeDamage = didTakeDamage_;
+    didTakeDamage_ = false;
+    return didTakeDamage;
 }
 
 const MTEngine::SceneObject*

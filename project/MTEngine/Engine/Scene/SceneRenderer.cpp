@@ -96,6 +96,10 @@ namespace MTEngine {
         std::unordered_map<std::string, size_t> batchIndices;
 
         for (SceneObject& object : scene.GetObjects()) {
+            if (!object.isVisible) {
+                continue;
+            }
+
             if (object.modelLoadState == ModelLoadState::Unloaded) {
                 LoadModel(object, commandList);
             }

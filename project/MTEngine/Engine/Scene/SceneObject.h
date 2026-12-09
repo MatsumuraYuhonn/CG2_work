@@ -23,6 +23,7 @@ namespace MTEngine {
 		std::string modelPath; // モデルのパス
 		Transform transform; // オブジェクトの変換情報（位置、回転、スケール）
 		int hp = 0; // ゲーム内で使用する耐久値
+		bool isVisible = true; // 描画するかどうか
 
 		std::shared_ptr<Model> model; // モデルの共有ポインタ
 		ModelLoadState modelLoadState = ModelLoadState::Unloaded;

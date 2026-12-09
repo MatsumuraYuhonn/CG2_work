@@ -19,7 +19,15 @@ public:
 
     void FaceTarget(const MTEngine::Vector3& targetPosition);
 
+    void TakeDamage(int damage);
+
+    bool IsDead() const;
+
     bool IsDodging() const;
+
+    bool ConsumeDodgeStarted();
+
+    bool ConsumeDamageTaken();
 
     MTEngine::SceneObject* GetSceneObject();
     const MTEngine::SceneObject* GetSceneObject() const;
@@ -32,11 +40,16 @@ private:
     float dodgeDirectionZ_ = 0.0f;
     float dodgeTimer_ = 0.0f;
     float dodgeCooldownTimer_ = 0.0f;
+    float damageInvincibilityTimer_ = 0.0f;
     bool isDodging_ = false;
+    bool didStartDodge_ = false;
+    bool didTakeDamage_ = false;
 
     static constexpr float kMoveSpeed = 5.0f;
     static constexpr float kDodgeSpeed = 15.0f;
     static constexpr float kDodgeDuration = 0.15f;
     static constexpr float kDodgeCooldown = 0.75f;
+    static constexpr float kDamageInvincibilityDuration = 1.0f;
+    static constexpr float kDamageFlashInterval = 0.1f;
 };
 

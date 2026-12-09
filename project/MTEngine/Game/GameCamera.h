@@ -23,7 +23,7 @@ private:
     float shakeTimer_ = 0.0f;
     float shakeElapsedTime_ = 0.0f;
 
-    static constexpr float kDistance = 50.0f;
+    static constexpr float kDistance = 65.0f;
     static constexpr float kPitch = 1.0f;
     static constexpr float kShakeDuration = 0.35f;
     static constexpr float kShakeIntensity = 0.45f;

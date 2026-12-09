@@ -10,19 +10,23 @@ bool PlayerBulletManager::Initialize(
 
     scene_ = &scene;
     fireTimer_ = 0.0f;
+    ultimateWaveTimer_ = 0.0f;
+    hitCountTowardUltimate_ = 0;
+    ultimateChargeCount_ = 0;
+    ultimateWavesRemaining_ = 0;
     bullets_.clear();
 
     return true;
 }
 
-bool PlayerBulletManager::Update(
+std::vector<PlayerAttackHit> PlayerBulletManager::Update(
     float deltaTime,
     const MTEngine::Vector3& playerPosition,
     const MTEngine::Vector3& targetPosition,
-    float targetRadius) {
+    const std::vector<PlayerAttackTarget>& targets) {
 
     if (!scene_) {
-        return false;
+        return {};
     }
 
     fireTimer_ -= deltaTime;
@@ -32,10 +36,29 @@ bool PlayerBulletManager::Update(
         fireTimer_ = kFireInterval;
     }
 
-    return UpdateBullets(
-        deltaTime,
-        targetPosition,
-        targetRadius);
+    if (ultimateWavesRemaining_ > 0) {
+        ultimateWaveTimer_ -= deltaTime;
+
+        if (ultimateWaveTimer_ <= 0.0f) {
+            FireUltimateBurst(playerPosition);
+            --ultimateWavesRemaining_;
+            ultimateWaveTimer_ = kUltimateWaveInterval;
+        }
+    }
+
+    return UpdateBullets(deltaTime, targets);
+}
+
+bool PlayerBulletManager::TryActivateUltimate() {
+    if (ultimateChargeCount_ <= 0 ||
+        ultimateWavesRemaining_ > 0) {
+        return false;
+    }
+
+    --ultimateChargeCount_;
+    ultimateWavesRemaining_ = kUltimateWaveCount;
+    ultimateWaveTimer_ = 0.0f;
+    return true;
 }
 
 void PlayerBulletManager::Fire(
@@ -88,6 +111,32 @@ void PlayerBulletManager::Fire(
     direction.y /= directionLength;
     direction.z /= directionLength;
 
+    CreateBullet(spawnPosition, direction, 1);
+}
+
+void PlayerBulletManager::FireInDirection(
+    const MTEngine::Vector3& playerPosition,
+    const MTEngine::Vector3& direction) {
+
+    MTEngine::Vector3 spawnPosition = playerPosition;
+    spawnPosition.x += direction.x * kSpawnDistance;
+    spawnPosition.y += 0.5f;
+    spawnPosition.z += direction.z * kSpawnDistance;
+    CreateBullet(
+        spawnPosition,
+        direction,
+        kUltimateBulletDamage);
+}
+
+void PlayerBulletManager::CreateBullet(
+    const MTEngine::Vector3& spawnPosition,
+    const MTEngine::Vector3& direction,
+    int damage) {
+
+    if (!scene_) {
+        return;
+    }
+
     const uint64_t objectId = scene_->CreateObject(
         "PlayerBullet",
         "MTEngine/Assets/Resources/projectile/player_energy_bullet.obj");
@@ -111,19 +160,38 @@ void PlayerBulletManager::Fire(
     bullet.objectId = objectId;
     bullet.direction = direction;
     bullet.remainingLife = kBulletLifeTime;
+    bullet.damage = damage;
 
     bullets_.push_back(bullet);
 }
 
-bool PlayerBulletManager::UpdateBullets(
+void PlayerBulletManager::FireUltimateBurst(
+    const MTEngine::Vector3& playerPosition) {
+
+    constexpr float kFullCircle = 6.283185307f;
+
+    for (int index = 0;
+         index < kUltimateDirectionCount;
+         ++index) {
+        const float angle =
+            kFullCircle * static_cast<float>(index) /
+            static_cast<float>(kUltimateDirectionCount);
+        MTEngine::Vector3 direction{};
+        direction.x = std::sin(angle);
+        direction.z = std::cos(angle);
+        FireInDirection(playerPosition, direction);
+    }
+}
+
+std::vector<PlayerAttackHit> PlayerBulletManager::UpdateBullets(
     float deltaTime,
-    const MTEngine::Vector3& targetPosition,
-    float targetRadius) {
+    const std::vector<PlayerAttackTarget>& targets) {
 
     if (!scene_) {
-        return false;
+        return {};
     }
 
+    std::vector<PlayerAttackHit> hits;
     auto iterator = bullets_.begin();
 
     while (iterator != bullets_.end()) {
@@ -155,29 +223,53 @@ bool PlayerBulletManager::UpdateBullets(
             kBulletSpeed *
             deltaTime;
 
-        const float differenceX =
-            object->transform.translate.x - targetPosition.x;
-        const float differenceY =
-            object->transform.translate.y - targetPosition.y;
-        const float differenceZ =
-            object->transform.translate.z - targetPosition.z;
-        const float distanceSquared =
-            differenceX * differenceX +
-            differenceY * differenceY +
-            differenceZ * differenceZ;
-        const float hitRadius =
-            targetRadius + kBulletCollisionRadius;
+        uint64_t hitTargetId = 0;
 
-        if (distanceSquared <= hitRadius * hitRadius) {
+        for (const PlayerAttackTarget& target : targets) {
+            const float differenceX =
+                object->transform.translate.x - target.position.x;
+            const float differenceY =
+                object->transform.translate.y - target.position.y;
+            const float differenceZ =
+                object->transform.translate.z - target.position.z;
+            const float distanceSquared =
+                differenceX * differenceX +
+                differenceY * differenceY +
+                differenceZ * differenceZ;
+            const float hitRadius =
+                target.radius + kBulletCollisionRadius;
+
+            if (distanceSquared <= hitRadius * hitRadius) {
+                hitTargetId = target.objectId;
+                break;
+            }
+        }
+
+        if (hitTargetId != 0) {
+            const int bulletDamage = iterator->damage;
             scene_->RemoveObject(iterator->objectId);
-            bullets_.erase(iterator);
-            return true;
+            iterator = bullets_.erase(iterator);
+            PlayerAttackHit hit;
+            hit.targetObjectId = hitTargetId;
+            hit.damage = bulletDamage;
+            hits.push_back(hit);
+            RegisterHit();
+            continue;
         }
 
         ++iterator;
     }
 
-    return false;
+    return hits;
+}
+
+void PlayerBulletManager::RegisterHit() {
+    ++hitCountTowardUltimate_;
+
+    if (hitCountTowardUltimate_ >= kHitsPerUltimateCharge) {
+        hitCountTowardUltimate_ -= kHitsPerUltimateCharge;
+        ++ultimateChargeCount_;
+    }
 }
 
 void PlayerBulletManager::Clear() {
@@ -189,4 +281,8 @@ void PlayerBulletManager::Clear() {
 
     bullets_.clear();
     fireTimer_ = 0.0f;
+    ultimateWaveTimer_ = 0.0f;
+    hitCountTowardUltimate_ = 0;
+    ultimateChargeCount_ = 0;
+    ultimateWavesRemaining_ = 0;
 }

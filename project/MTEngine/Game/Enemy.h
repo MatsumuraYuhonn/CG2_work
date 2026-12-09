@@ -21,10 +21,12 @@ public:
         state_ = State::Moving;
         stateTimer_ = kFirstAttackDelay;
         ultimateTimer_ = kUltimateInterval;
+        outerMinionSpawnTimer_ = kOuterMinionSpawnInterval;
         movementTime_ = 0.0f;
         attackDirectionX_ = 0.0f;
         attackDirectionZ_ = 1.0f;
         didMeteorImpactThisFrame_ = false;
+        didFireProjectile_ = false;
 
         for (const MTEngine::SceneObject& object : scene.GetObjects()) {
             if (object.name == "Enemy") {
@@ -59,6 +61,12 @@ public:
 
         stateTimer_ -= deltaTime;
         ultimateTimer_ -= deltaTime;
+        outerMinionSpawnTimer_ -= deltaTime;
+
+        if (outerMinionSpawnTimer_ <= 0.0f) {
+            SpawnOuterMinions();
+            outerMinionSpawnTimer_ = kOuterMinionSpawnInterval;
+        }
 
         if (ultimateTimer_ <= 0.0f && !IsUsingUltimate()) {
             BeginMeteor();
@@ -140,8 +148,60 @@ public:
         return didMeteorImpactThisFrame_;
     }
 
+    bool ConsumeProjectileFired() {
+        const bool didFireProjectile = didFireProjectile_;
+        didFireProjectile_ = false;
+        return didFireProjectile;
+    }
+
+    bool IsCharging() const {
+        return state_ == State::Charging;
+    }
+
+    bool ConsumeMeteorImpacted() {
+        const bool didMeteorImpact = didMeteorImpactThisFrame_;
+        didMeteorImpactThisFrame_ = false;
+        return didMeteorImpact;
+    }
+
     void TakeDamage(int damage) {
+        TakeDamage(objectId_, damage);
+    }
+
+    void TakeDamage(uint64_t targetObjectId, int damage) {
         if (damage <= 0 || IsDead()) {
+            return;
+        }
+
+        if (targetObjectId != objectId_) {
+            auto iterator = minions_.begin();
+
+            while (iterator != minions_.end()) {
+                if (iterator->objectId != targetObjectId) {
+                    ++iterator;
+                    continue;
+                }
+
+                MTEngine::SceneObject* minionObject =
+                    scene_->FindObject(iterator->objectId);
+
+                if (!minionObject) {
+                    minions_.erase(iterator);
+                    return;
+                }
+
+                minionObject->hp -= damage;
+
+                if (minionObject->hp > 0) {
+                    return;
+                }
+
+                minionObject->hp = 0;
+                scene_->RemoveObject(iterator->objectId);
+                minions_.erase(iterator);
+                return;
+            }
+
             return;
         }
 
@@ -160,6 +220,74 @@ public:
         scene_->RemoveObject(objectId_);
     }
 
+    std::vector<uint64_t> GetAttackTargetIds() const {
+        std::vector<uint64_t> targetIds;
+
+        const MTEngine::SceneObject* enemyObject = GetSceneObject();
+        if (enemyObject && enemyObject->hp > 0) {
+            targetIds.push_back(objectId_);
+        }
+
+        if (!scene_) {
+            return targetIds;
+        }
+
+        for (const Minion& minion : minions_) {
+            const MTEngine::SceneObject* minionObject =
+                scene_->FindObject(minion.objectId);
+
+            if (minionObject && minionObject->hp > 0) {
+                targetIds.push_back(minion.objectId);
+            }
+        }
+
+        return targetIds;
+    }
+
+    const MTEngine::SceneObject* GetAttackTarget(
+        uint64_t targetObjectId) const {
+
+        if (!scene_ || targetObjectId == 0) {
+            return nullptr;
+        }
+
+        const MTEngine::SceneObject* targetObject =
+            scene_->FindObject(targetObjectId);
+
+        if (!targetObject || targetObject->hp <= 0) {
+            return nullptr;
+        }
+
+        if (targetObjectId == objectId_) {
+            return targetObject;
+        }
+
+        for (const Minion& minion : minions_) {
+            if (minion.objectId == targetObjectId) {
+                return targetObject;
+            }
+        }
+
+        return nullptr;
+    }
+
+    float GetAttackTargetCollisionRadius(
+        uint64_t targetObjectId) const {
+
+        const MTEngine::SceneObject* targetObject =
+            GetAttackTarget(targetObjectId);
+
+        if (!targetObject) {
+            return 0.0f;
+        }
+
+        if (targetObjectId == objectId_) {
+            return CalculateCollisionRadius(*targetObject);
+        }
+
+        return kMinionCollisionRadius;
+    }
+
     bool IsDead() const {
         const MTEngine::SceneObject* enemyObject = GetSceneObject();
         if (!enemyObject) {
@@ -176,6 +304,28 @@ public:
         }
 
         return CalculateCollisionRadius(*enemyObject);
+    }
+
+    float GetHealthRate() const {
+        const MTEngine::SceneObject* enemyObject = GetSceneObject();
+
+        if (!enemyObject || maxHp_ <= 0) {
+            return 0.0f;
+        }
+
+        float healthRate =
+            static_cast<float>(enemyObject->hp) /
+            static_cast<float>(maxHp_);
+
+        if (healthRate < 0.0f) {
+            healthRate = 0.0f;
+        }
+
+        if (healthRate > 1.0f) {
+            healthRate = 1.0f;
+        }
+
+        return healthRate;
     }
 
     bool IsTouchingPlayer(
@@ -243,7 +393,6 @@ private:
 
     struct Minion {
         uint64_t objectId = 0;
-        float remainingLife = 0.0f;
     };
 
     struct Meteor {
@@ -540,8 +689,8 @@ private:
             0.0f
         };
         countdownRingObject->transform.scale = {
-            kMeteorHitRadius,
-            kMeteorHitRadius,
+            kMeteorCountdownRingMinimumScale,
+            kMeteorCountdownRingMinimumScale,
             1.0f
         };
 
@@ -832,6 +981,8 @@ private:
             return;
         }
 
+        didFireProjectile_ = true;
+
         baseDirectionX /= directionLength;
         baseDirectionZ /= directionLength;
 
@@ -896,7 +1047,7 @@ private:
     void SummonMinions(MTEngine::Vector3 enemyPosition) {
         int minionCount = GetScaledAttackCount();
         const int availableCount =
-            kAttackMaximumCount -
+            kMinionMaximumCount -
             static_cast<int>(minions_.size());
 
         if (minionCount > availableCount) {
@@ -912,6 +1063,84 @@ private:
                 6.283185307f * static_cast<float>(index) /
                 static_cast<float>(minionCount);
             CreateMinion(enemyPosition, angle);
+        }
+    }
+
+    void SpawnOuterMinions() {
+        if (!scene_) {
+            return;
+        }
+
+        int spawnCount = kOuterMinionSpawnCount;
+        const int availableCount =
+            kMinionMaximumCount -
+            static_cast<int>(minions_.size());
+
+        if (spawnCount > availableCount) {
+            spawnCount = availableCount;
+        }
+
+        if (spawnCount <= 0) {
+            return;
+        }
+
+        const MTEngine::SceneObject* fieldObject = nullptr;
+
+        for (const MTEngine::SceneObject& object :
+             scene_->GetObjects()) {
+            if (object.name == "Field" ||
+                object.name == "Feild") {
+                fieldObject = &object;
+                break;
+            }
+        }
+
+        if (!fieldObject) {
+            return;
+        }
+
+        const float halfWidth =
+            std::abs(fieldObject->transform.scale.x) -
+            kOuterMinionFieldMargin;
+        const float halfDepth =
+            std::abs(fieldObject->transform.scale.y) -
+            kOuterMinionFieldMargin;
+
+        if (halfWidth <= 0.0f || halfDepth <= 0.0f) {
+            return;
+        }
+
+        const MTEngine::Vector3 fieldCenter =
+            fieldObject->transform.translate;
+
+        std::uniform_int_distribution<int> sideDistribution(0, 3);
+        std::uniform_real_distribution<float> widthDistribution(
+            -halfWidth,
+            halfWidth);
+        std::uniform_real_distribution<float> depthDistribution(
+            -halfDepth,
+            halfDepth);
+        const int firstSide = sideDistribution(randomEngine_);
+
+        for (int index = 0; index < spawnCount; ++index) {
+            const int side = (firstSide + index) % 4;
+            MTEngine::Vector3 spawnPosition = fieldCenter;
+
+            if (side == 0) {
+                spawnPosition.x += widthDistribution(randomEngine_);
+                spawnPosition.z += halfDepth;
+            } else if (side == 1) {
+                spawnPosition.x += halfWidth;
+                spawnPosition.z += depthDistribution(randomEngine_);
+            } else if (side == 2) {
+                spawnPosition.x += widthDistribution(randomEngine_);
+                spawnPosition.z -= halfDepth;
+            } else {
+                spawnPosition.x -= halfWidth;
+                spawnPosition.z += depthDistribution(randomEngine_);
+            }
+
+            CreateMinionAt(spawnPosition);
         }
     }
 
@@ -951,6 +1180,17 @@ private:
         MTEngine::Vector3 enemyPosition,
         float angle) {
 
+        enemyPosition.x +=
+            std::sin(angle) * kMinionSpawnDistance;
+        enemyPosition.z +=
+            std::cos(angle) * kMinionSpawnDistance;
+
+        CreateMinionAt(enemyPosition);
+    }
+
+    void CreateMinionAt(
+        const MTEngine::Vector3& spawnPosition) {
+
         if (!scene_) {
             return;
         }
@@ -965,20 +1205,16 @@ private:
             return;
         }
 
-        minionObject->transform.translate = enemyPosition;
-        minionObject->transform.translate.x +=
-            std::sin(angle) * kMinionSpawnDistance;
-        minionObject->transform.translate.z +=
-            std::cos(angle) * kMinionSpawnDistance;
+        minionObject->transform.translate = spawnPosition;
         minionObject->transform.scale = {
             kMinionScale,
             kMinionScale,
             kMinionScale
         };
+        minionObject->hp = kMinionHp;
 
         Minion minion;
         minion.objectId = minionObjectId;
-        minion.remainingLife = kMinionLifeTime;
         minions_.push_back(minion);
     }
 
@@ -1044,10 +1280,11 @@ private:
         while (iterator != minions_.end()) {
             MTEngine::SceneObject* minionObject =
                 scene_->FindObject(iterator->objectId);
-            iterator->remainingLife -= deltaTime;
 
-            if (!minionObject || iterator->remainingLife <= 0.0f) {
-                scene_->RemoveObject(iterator->objectId);
+            if (!minionObject || minionObject->hp <= 0) {
+                if (minionObject) {
+                    scene_->RemoveObject(iterator->objectId);
+                }
                 iterator = minions_.erase(iterator);
                 continue;
             }
@@ -1158,8 +1395,9 @@ private:
                 heightRate = 1.0f;
             }
 
+            const float fallProgress = 1.0f - heightRate;
             float countdownRingScale =
-                kMeteorHitRadius * heightRate;
+                kMeteorHitRadius * fallProgress;
             if (countdownRingScale <
                 kMeteorCountdownRingMinimumScale) {
                 countdownRingScale =
@@ -1240,15 +1478,17 @@ private:
     std::mt19937 randomEngine_{std::random_device{}()};
     float stateTimer_ = 0.0f;
     float ultimateTimer_ = 0.0f;
+    float outerMinionSpawnTimer_ = 0.0f;
     float movementTime_ = 0.0f;
     float attackDirectionX_ = 0.0f;
     float attackDirectionZ_ = 1.0f;
     bool didMeteorImpactThisFrame_ = false;
+    bool didFireProjectile_ = false;
 
     static constexpr float kModelCollisionRadius = 0.85f;
-    static constexpr float kPlayerCollisionRadius = 0.5f;
-    static constexpr float kFirstAttackDelay = 1.5f;
-    static constexpr float kMoveDuration = 2.0f;
+    static constexpr float kPlayerCollisionRadius = 0.6f;
+    static constexpr float kFirstAttackDelay = 5.0f;
+    static constexpr float kMoveDuration = 3.0f;
     static constexpr float kMoveSpeed = 3.0f;
     static constexpr float kPreferredDistance = 8.0f;
     static constexpr float kMinimumDistance = 5.0f;
@@ -1267,10 +1507,15 @@ private:
 
     static constexpr float kSummonRecoveryDuration = 0.7f;
     static constexpr float kMinionSpawnDistance = 2.0f;
-    static constexpr float kMinionScale = 0.9f;
+    static constexpr float kMinionScale = 1.1f;
     static constexpr float kMinionSpeed = 2.5f;
-    static constexpr float kMinionLifeTime = 8.0f;
-    static constexpr float kMinionHitRadius = 0.7f;
+    static constexpr int kMinionHp = 10;
+    static constexpr float kMinionCollisionRadius = 0.8f;
+    static constexpr float kMinionHitRadius = 0.85f;
+    static constexpr float kOuterMinionSpawnInterval = 10.0f;
+    static constexpr int kOuterMinionSpawnCount = 3;
+    static constexpr int kMinionMaximumCount = 10;
+    static constexpr float kOuterMinionFieldMargin = 0.9f;
 
     static constexpr int kAttackMinimumCount = 3;
     static constexpr int kAttackMaximumCount = 10;
