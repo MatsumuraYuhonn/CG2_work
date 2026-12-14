@@ -1,43 +1,46 @@
 #include <memory>
 
 #include "MTEngine/Engine/Base/Engine.h"
-#include "MTEngine/Engine/Scene/SceneObject.h"
-#include "MTEngine/Engine/Scene/SceneSerializer.h"
-#include "MTEngine/Engine/Scene/Scene.h"
-#include "MTEngine/Game/ParticleEffectController.h"
+#include "MTEngine/Engine/Scene/SceneManager.h"
+#include "MTEngine/Game/Scene/GameSceneFactory.h"
+#include "MTEngine/Game/Scene/SceneNames.h"
 
 namespace {
 
     class GameApplication final : public MTEngine::Engine {
     protected:
         void OnInitialize() override {
-            MTEngine::SceneSerializer::Load(
-                kSceneFilePath,
-                GetScene());
+            Game::GameSceneContext context;
+            context.device = GetDevice();
+            context.srvHeapManager =
+                GetRenderer()->GetSrvHeapManager();
+            context.commandList = GetCommandList();
+            context.editor = GetEditor();
+            context.renderer = GetRenderer();
+            context.debugCamera = &GetDebugCamera();
+            context.sceneData = &GetScene();
 
-            particleEffectController_.Initialize(
-                GetDevice(),
-                GetRenderer()->GetSrvHeapManager(),
-                GetCommandList(),
-                GetEditor(),
+            sceneFactory_.Initialize(
+                GetInput(),
+                &sceneManager_,
+                context,
+                kSceneFilePath,
                 kParticleFilePath);
+
+            sceneManager_.Initialize(&sceneFactory_);
+            sceneManager_.ChangeScene(Game::SceneNames::kTitle);
         }
 
         void OnUpdate() override {
-            particleEffectController_.Update();
+            sceneManager_.Update();
         }
 
         void OnDraw() override {
-            particleEffectController_.Draw(
-                GetRenderer(),
-                GetDebugCamera());
+            sceneManager_.Draw();
         }
 
         void OnFinalize() override {
-            particleEffectController_.Finalize();
-            MTEngine::SceneSerializer::Save(
-                kSceneFilePath,
-                GetScene());
+            sceneManager_.Finalize();
         }
 
     private:
@@ -47,7 +50,8 @@ namespace {
         static constexpr const char* kParticleFilePath =
             "MTEngine/Assets/Particles/fire.json";
 
-        Game::ParticleEffectController particleEffectController_;
+        Game::GameSceneFactory sceneFactory_;
+        MTEngine::SceneManager sceneManager_;
     };
 }
 

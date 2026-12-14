@@ -168,6 +168,7 @@
     <ClInclude Include="MTEngine\Engine\Scene\SceneRenderer.h">
       <Filter>Engine\Scene</Filter>
     </ClInclude>
+    <ClInclude Include="BaseScene.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="MTEngine\Engine\Audio\Sound.cpp">
@@ -281,6 +282,7 @@
     <ClCompile Include="MTEngine\Engine\Scene\SceneRenderer.cpp">
       <Filter>Engine\Scene</Filter>
     </ClCompile>
+    <ClCompile Include="BaseScene.cpp" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="externals\imgui\LICENSE.txt">
@@ -300,6 +302,9 @@
       <Filter>Assets\Shaders</Filter>
     </FxCompile>
     <FxCompile Include="MTEngine\Assets\Shaders\object3d.VS.hlsl">
+      <Filter>Assets\Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="MTEngine\Assets\Shaders\Object3dInstanced.VS.hlsl">
       <Filter>Assets\Shaders</Filter>
     </FxCompile>
   </ItemGroup>
