@@ -168,6 +168,9 @@
     <ClInclude Include="MTEngine\Engine\Scene\SceneRenderer.h">
       <Filter>Engine\Scene</Filter>
     </ClInclude>
+    <ClInclude Include="MTEngine\Game\ParticleEffectController.h">
+      <Filter>Game</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="MTEngine\Engine\Audio\Sound.cpp">
