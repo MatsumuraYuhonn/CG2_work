@@ -15,6 +15,7 @@
         ],
         "spawnRate": 30.0
     },
+    "fields": [],
     "name": "Fire",
     "particle": {
         "acceleration": [
