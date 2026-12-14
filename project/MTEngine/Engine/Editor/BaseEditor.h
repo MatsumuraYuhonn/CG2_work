@@ -23,7 +23,14 @@ namespace MTEngine {
         // ゲーム固有オブジェクトをHierarchyとInspectorへ登録する。
         void RegisterGameObject(
             const std::string& name,
-            std::function<void()> drawInspector);
+            std::function<void()> drawInspector,
+            std::function<bool()> drawHierarchyChildren = {},
+            std::function<void(
+                const DebugCamera&,
+                float,
+                float,
+                float,
+                float)> drawSceneOverlay = {});
 
         bool IsSceneViewFocused() const {
             return isSceneViewFocused_ && !isGizmoUsing_;
@@ -44,6 +51,13 @@ namespace MTEngine {
         struct GameObjectEntry {
             std::string name;
             std::function<void()> drawInspector;
+            std::function<bool()> drawHierarchyChildren;
+            std::function<void(
+                const DebugCamera&,
+                float,
+                float,
+                float,
+                float)> drawSceneOverlay;
         };
 
         struct ModelAssetEntry {
