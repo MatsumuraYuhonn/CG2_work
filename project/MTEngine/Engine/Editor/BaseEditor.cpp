@@ -684,6 +684,33 @@ namespace MTEngine {
                     "%s",
                     selectedObject->modelPath.c_str());
 
+                ImGui::Separator();
+                ImGui::Text("Lighting");
+
+                const char* lightingModeNames[] = {
+                    "None",
+                    "Lambert",
+                    "Half-Lambert",
+                    "Phong",
+                    "Blinn-Phong"
+                };
+
+                int lightingMode = static_cast<int>(
+                    selectedObject->lightingMode);
+
+                if (ImGui::Combo(
+                    "Lighting Mode",
+                    &lightingMode,
+                    lightingModeNames,
+                    IM_ARRAYSIZE(lightingModeNames))) {
+
+                    selectedObject->lightingMode =
+                        static_cast<LightingMode>(lightingMode);
+                    selectedObject->model.reset();
+                    selectedObject->modelLoadState =
+                        ModelLoadState::Unloaded;
+                }
+
             } else {
                 selectedObjectId_ = 0;
                 ImGui::TextDisabled("No object selected");

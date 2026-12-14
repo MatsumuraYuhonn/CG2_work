@@ -5,6 +5,7 @@ struct TransformationMatrix
 {
     float4x4 WVP;
     float4x4 World;
+    float4x4 WorldInverseTranspose;
 };
 
 ConstantBuffer<TransformationMatrix> gTransformationMatrix : register(b1);
@@ -34,7 +35,10 @@ VertexShaderOutput main(VertexShaderInput input)
     output.texcoord = TransformUV(input.texcoord, gMaterial.uvTransform);
     
     // 法線の変換（ワールド行列の3x3部分を使用）
-    output.normal = normalize(mul(input.normal, (float3x3) gTransformationMatrix.World));
+    output.normal = normalize(
+        mul(
+            input.normal,
+            (float3x3) gTransformationMatrix.WorldInverseTranspose));
    
     
     return output;

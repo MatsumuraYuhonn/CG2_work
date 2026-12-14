@@ -20,6 +20,7 @@ namespace MTEngine {
     struct TransformationMatrix {
         Matrix4x4 WVP;
         Matrix4x4 World;
+        Matrix4x4 WorldInverseTranspose;
     };
 
 }
@@ -41,6 +42,19 @@ namespace MTEngine {
                     m1.m[i][3] * m2.m[3][j];
             }
         }
+        return result;
+    }
+
+    // 転置行列の計算
+    inline Matrix4x4 Transpose(const Matrix4x4& matrix) {
+        Matrix4x4 result = {};
+
+        for (int row = 0; row < 4; ++row) {
+            for (int column = 0; column < 4; ++column) {
+                result.m[row][column] = matrix.m[column][row];
+            }
+        }
+
         return result;
     }
 

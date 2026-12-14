@@ -50,7 +50,7 @@ PixelShaderOutput main(VertexShaderOutput input)
         float3 lightDirection =
         normalize(-gDirectionalLight.direction);
 
-        float NdotL = dot(normalize(input.normal), -gDirectionalLight.direction);
+        float NdotL = dot(normal, lightDirection);
         float cos = 0.0f;
         
         // ライティングモードによる切り替え
@@ -90,6 +90,42 @@ PixelShaderOutput main(VertexShaderOutput input)
             
             output.color.a = gMaterial.color.a * textureColor.a;
             
+        }
+        else if (gMaterial.lightingMode == 4)
+        {
+            // Blinn-Phongライティング計算
+            float diffuseFactor = saturate(NdotL);
+
+            float3 diffuseColor =
+                gMaterial.color.rgb *
+                textureColor.rgb *
+                gDirectionalLight.color.rgb *
+                diffuseFactor *
+                gDirectionalLight.intensity;
+
+            // ピクセルからカメラへ向かう方向
+            float3 viewDirection =
+                normalize(gCamera.worldPosition - input.worldPosition);
+
+            // ライト方向と視線方向の中間ベクトル
+            float3 halfVector =
+                normalize(lightDirection + viewDirection);
+
+            float specularFactor = 0.0f;
+
+            if (diffuseFactor > 0.0f)
+            {
+                float NdotH = saturate(dot(normal, halfVector));
+                specularFactor = pow(NdotH, gMaterial.shininess);
+            }
+
+            float3 specularColor =
+                gDirectionalLight.color.rgb *
+                specularFactor *
+                gDirectionalLight.intensity;
+
+            output.color.rgb = diffuseColor + specularColor;
+            output.color.a = gMaterial.color.a * textureColor.a;
         }
         else
         {

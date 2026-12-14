@@ -222,7 +222,8 @@ namespace MTEngine {
                 { 1.0f, 1.0f, 1.0f, 1.0f };
             (*resource.materialBuffer)->enabledLighting = 1;
             (*resource.materialBuffer)->uvTransform = MakeIdentityMatrix();
-            (*resource.materialBuffer)->lightingMode = 3;
+            (*resource.materialBuffer)->lightingMode =
+                static_cast<int32_t>(LightingMode::BlinnPhong);
             (*resource.materialBuffer)->useTexture = 0;
             (*resource.materialBuffer)->isSelected = 0;
             (*resource.materialBuffer)->shininess = 32.0f;
@@ -336,6 +337,19 @@ namespace MTEngine {
                 instanceCount,
                 0,
                 0);
+        }
+    }
+
+    void Model::SetLightingMode(LightingMode lightingMode) {
+        const int32_t lightingModeValue =
+            static_cast<int32_t>(lightingMode);
+
+        for (auto& mesh : meshResources_) {
+            if (!mesh.materialBuffer) {
+                continue;
+            }
+
+            (*mesh.materialBuffer)->lightingMode = lightingModeValue;
         }
     }
 

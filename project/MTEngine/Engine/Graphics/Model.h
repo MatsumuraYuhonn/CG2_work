@@ -53,6 +53,7 @@ namespace MTEngine {
             Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> commandList,
             TextureManager* textureManager,
             UINT instanceCount);
+        void SetLightingMode(LightingMode lightingMode);
 
         struct MeshResource {
             Microsoft::WRL::ComPtr<ID3D12Resource> vertexResource;

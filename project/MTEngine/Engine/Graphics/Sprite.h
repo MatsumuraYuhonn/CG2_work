@@ -15,6 +15,7 @@ namespace MTEngine {
         Lambert = 1,
         HalfLambert = 2,
         Phong = 3,
+        BlinnPhong = 4,
     };
 
     struct Material {

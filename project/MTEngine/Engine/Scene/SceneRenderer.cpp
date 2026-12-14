@@ -1,6 +1,7 @@
 #include "SceneRenderer.h"
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
 #include <memory>
 #include <string>
@@ -55,8 +56,10 @@ namespace MTEngine {
         }
 
         struct DrawBatch {
+            std::string batchKey;
             std::string modelPath;
             std::shared_ptr<Model> model;
+            LightingMode lightingMode = LightingMode::BlinnPhong;
             std::vector<SceneObject*> objects;
         };
 
@@ -108,32 +111,53 @@ namespace MTEngine {
             "Color",
             &lightBuffer_->color.x);
 
-        float direction[3] = {
-            lightBuffer_->direction.x,
-            lightBuffer_->direction.y,
-            lightBuffer_->direction.z
-        };
-
-        if (ImGui::DragFloat3(
-            "Direction",
-            direction,
+        ImGui::DragFloat(
+            "Direction X",
+            &lightBuffer_->direction.x,
             0.01f,
             -1.0f,
             1.0f,
-            "%.2f")) {
+            "%.2f",
+            ImGuiSliderFlags_AlwaysClamp);
 
+        ImGui::DragFloat(
+            "Direction Y",
+            &lightBuffer_->direction.y,
+            0.01f,
+            -1.0f,
+            1.0f,
+            "%.2f",
+            ImGuiSliderFlags_AlwaysClamp);
+
+        ImGui::DragFloat(
+            "Direction Z",
+            &lightBuffer_->direction.z,
+            0.01f,
+            -1.0f,
+            1.0f,
+            "%.2f",
+            ImGuiSliderFlags_AlwaysClamp);
+
+        if (ImGui::Button("Normalize Direction")) {
             const float lengthSquared =
-                direction[0] * direction[0] +
-                direction[1] * direction[1] +
-                direction[2] * direction[2];
+                lightBuffer_->direction.x * lightBuffer_->direction.x +
+                lightBuffer_->direction.y * lightBuffer_->direction.y +
+                lightBuffer_->direction.z * lightBuffer_->direction.z;
 
             if (lengthSquared > 0.000001f) {
-                lightBuffer_->direction = {
-                    direction[0],
-                    direction[1],
-                    direction[2]
-                };
+                const float inverseLength = 1.0f / std::sqrt(lengthSquared);
+                lightBuffer_->direction.x *= inverseLength;
+                lightBuffer_->direction.y *= inverseLength;
+                lightBuffer_->direction.z *= inverseLength;
             }
+        }
+
+        ImGui::SameLine();
+
+        if (ImGui::Button("Reverse Direction")) {
+            lightBuffer_->direction.x *= -1.0f;
+            lightBuffer_->direction.y *= -1.0f;
+            lightBuffer_->direction.z *= -1.0f;
         }
 
         ImGui::DragFloat(
@@ -181,18 +205,24 @@ namespace MTEngine {
                 continue;
             }
 
-            const auto batchIterator = batchIndices.find(object.modelPath);
+            const std::string batchKey =
+                object.modelPath + "#" +
+                std::to_string(static_cast<int32_t>(object.lightingMode));
+
+            const auto batchIterator = batchIndices.find(batchKey);
             if (batchIterator != batchIndices.end()) {
                 batches[batchIterator->second].objects.push_back(&object);
                 continue;
             }
 
             DrawBatch batch;
+            batch.batchKey = batchKey;
             batch.modelPath = object.modelPath;
             batch.model = object.model;
+            batch.lightingMode = object.lightingMode;
             batch.objects.push_back(&object);
 
-            batchIndices.emplace(object.modelPath, batches.size());
+            batchIndices.emplace(batchKey, batches.size());
             batches.push_back(std::move(batch));
         }
 
@@ -228,7 +258,7 @@ namespace MTEngine {
             }
 
             if (!EnsureInstanceBuffer(
-                batch.modelPath,
+                batch.batchKey,
                 batch.objects.size())) {
 
                 Log("Failed to create instance buffer: " +
@@ -237,7 +267,7 @@ namespace MTEngine {
             }
 
             InstanceBuffer& instanceBuffer =
-                instanceBuffers_.at(batch.modelPath);
+                instanceBuffers_.at(batch.batchKey);
 
             void* mappedData = nullptr;
             const D3D12_RANGE readRange{ 0, 0 };
@@ -265,6 +295,8 @@ namespace MTEngine {
 
                 transformations[index].World = world;
                 transformations[index].WVP = Multiply(worldView, projection);
+                transformations[index].WorldInverseTranspose =
+                    Transpose(Inverse(world));
             }
 
             const D3D12_RANGE writtenRange{
@@ -276,6 +308,8 @@ namespace MTEngine {
             commandList->SetGraphicsRootShaderResourceView(
                 4,
                 instanceBuffer.resource->GetGPUVirtualAddress());
+
+            batch.model->SetLightingMode(batch.lightingMode);
 
             batch.model->DrawTexturedInstanced(
                 commandList,
@@ -299,7 +333,11 @@ namespace MTEngine {
             return false;
         }
 
-        const auto cachedModel = modelCache_.find(object.modelPath);
+        const std::string modelCacheKey =
+            object.modelPath + "#" +
+            std::to_string(static_cast<int32_t>(object.lightingMode));
+
+        const auto cachedModel = modelCache_.find(modelCacheKey);
         if (cachedModel != modelCache_.end()) {
             object.model = cachedModel->second;
             object.modelLoadState = ModelLoadState::Loaded;
@@ -351,7 +389,9 @@ namespace MTEngine {
             return false;
         }
 
-        modelCache_.emplace(object.modelPath, model);
+        model->SetLightingMode(object.lightingMode);
+
+        modelCache_.emplace(modelCacheKey, model);
         object.model = std::move(model);
         object.modelLoadState = ModelLoadState::Loaded;
         return true;

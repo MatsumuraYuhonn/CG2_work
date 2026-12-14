@@ -15,26 +15,7 @@
         ],
         "spawnRate": 30.0
     },
-    "fields": [
-        {
-            "acceleration": [
-                -11.199999809265137,
-                0.0,
-                0.0
-            ],
-            "enabled": true,
-            "position": [
-                1.5,
-                0.0,
-                0.0
-            ],
-            "size": [
-                3.299999952316284,
-                2.75,
-                1.0
-            ]
-        }
-    ],
+    "fields": [],
     "name": "Fire",
     "particle": {
         "acceleration": [
