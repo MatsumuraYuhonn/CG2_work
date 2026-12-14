@@ -1,13 +1,10 @@
-#include <chrono>
 #include <memory>
 
 #include "MTEngine/Engine/Base/Engine.h"
-#include "MTEngine/Engine/Particle/ParticleEditor.h"
-#include "MTEngine/Engine/Particle/ParticleEffectSerializer.h"
-#include "MTEngine/Engine/Particle/ParticleSystem.h"
 #include "MTEngine/Engine/Scene/SceneObject.h"
 #include "MTEngine/Engine/Scene/SceneSerializer.h"
 #include "MTEngine/Engine/Scene/Scene.h"
+#include "MTEngine/Game/ParticleEffectController.h"
 
 namespace {
 
@@ -18,52 +15,26 @@ namespace {
                 kSceneFilePath,
                 GetScene());
 
-            MTEngine::ParticleEffectData particleData;
-            if (!MTEngine::ParticleEffectSerializer::Load(
-                kParticleFilePath,
-                particleData)) {
-                MTEngine::ParticleEffectSerializer::Save(
-                    kParticleFilePath,
-                    particleData);
-            }
-
-            particleSystem_.Initialize(
+            particleEffectController_.Initialize(
                 GetDevice(),
                 GetRenderer()->GetSrvHeapManager(),
                 GetCommandList(),
-                particleData);
-
-            particleEditor_.Initialize(
-                &particleSystem_,
-                kParticleFilePath,
-                particleData);
-
-            GetEditor()->RegisterGameObject(
-                "Particle Emitter",
-                [this]() {
-                    particleEditor_.Draw();
-                });
-
-            previousFrameTime_ = Clock::now();
+                GetEditor(),
+                kParticleFilePath);
         }
 
         void OnUpdate() override {
-            const Clock::time_point currentTime = Clock::now();
-            const std::chrono::duration<float> elapsed =
-                currentTime - previousFrameTime_;
-            previousFrameTime_ = currentTime;
-
-            particleSystem_.Update(elapsed.count());
+            particleEffectController_.Update();
         }
 
         void OnDraw() override {
-            particleSystem_.Draw(
+            particleEffectController_.Draw(
                 GetRenderer(),
                 GetDebugCamera());
         }
 
         void OnFinalize() override {
-            particleEditor_.SaveCurrentData();
+            particleEffectController_.Finalize();
             MTEngine::SceneSerializer::Save(
                 kSceneFilePath,
                 GetScene());
@@ -76,11 +47,7 @@ namespace {
         static constexpr const char* kParticleFilePath =
             "MTEngine/Assets/Particles/fire.json";
 
-        using Clock = std::chrono::steady_clock;
-
-        MTEngine::ParticleSystem particleSystem_;
-        MTEngine::ParticleEditor particleEditor_;
-        Clock::time_point previousFrameTime_{};
+        Game::ParticleEffectController particleEffectController_;
     };
 }
 
