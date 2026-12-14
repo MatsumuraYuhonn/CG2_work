@@ -1,3 +1,27 @@
 {
-    "objects": []
+    "objects": [
+        {
+            "id": 1,
+            "lightingMode": 4,
+            "modelPath": "MTEngine/Assets/Resources/ball/ball.obj",
+            "name": "New Object",
+            "transform": {
+                "position": [
+                    0.32710719108581543,
+                    -0.14451634883880615,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.6200000047683716,
+                    3.4700000286102295,
+                    1.4600000381469727
+                ]
+            }
+        }
+    ]
 }

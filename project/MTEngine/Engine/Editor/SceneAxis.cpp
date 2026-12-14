@@ -116,6 +116,8 @@ namespace MTEngine {
         const Matrix4x4 worldMatrix = MakeTranslateMatrix({ 0.0f, 0.0f, 5.0f });
         transformConstantBuffer_->World = worldMatrix;
         transformConstantBuffer_->WVP = Multiply(worldMatrix, MakeAxisProjectionMatrix());
+        transformConstantBuffer_->WorldInverseTranspose =
+            Transpose(Inverse(worldMatrix));
     }
 
     void SceneAxis::SetViewMatrix(const Matrix4x4& viewMatrix) {
@@ -127,6 +129,8 @@ namespace MTEngine {
 
         const Matrix4x4 worldMatrix = MakeTranslateMatrix({ 0.0f, 0.0f, 5.0f });
         transformConstantBuffer_->World = worldMatrix;
+        transformConstantBuffer_->WorldInverseTranspose =
+            Transpose(Inverse(worldMatrix));
         // Keep the depth offset in view space.  Applying it before the view
         // rotation moves the whole gizmo sideways when the camera rotates.
         transformConstantBuffer_->WVP = Multiply(Multiply(rotationOnlyView, worldMatrix), MakeAxisProjectionMatrix());

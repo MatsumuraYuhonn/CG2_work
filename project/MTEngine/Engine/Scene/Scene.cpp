@@ -60,6 +60,7 @@ namespace MTEngine {
         duplicate.name = source->name + " Copy";
         duplicate.modelPath = source->modelPath;
         duplicate.transform = source->transform;
+        duplicate.lightingMode = source->lightingMode;
 
         return AddObject(std::move(duplicate));
     }

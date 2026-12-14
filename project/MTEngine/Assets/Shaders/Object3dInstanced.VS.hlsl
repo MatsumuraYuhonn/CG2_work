@@ -4,6 +4,7 @@ struct TransformationMatrix
 {
     float4x4 WVP;
     float4x4 World;
+    float4x4 WorldInverseTranspose;
 };
 
 StructuredBuffer<TransformationMatrix> gTransformationMatrices : register(t1);
@@ -25,9 +26,15 @@ VertexShaderOutput main(
 
     VertexShaderOutput output;
     output.position = mul(input.position, transformation.WVP);
+    
+    float4 worldPosition = mul(input.position, transformation.World);
+    output.worldPosition = worldPosition.xyz;
+    
     output.texcoord = TransformUV(input.texcoord, gMaterial.uvTransform);
     output.normal = normalize(
-        mul(input.normal, (float3x3) transformation.World));
+        mul(
+            input.normal,
+            (float3x3) transformation.WorldInverseTranspose));
 
     return output;
 }

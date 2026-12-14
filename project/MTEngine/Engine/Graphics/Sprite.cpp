@@ -91,6 +91,8 @@ namespace MTEngine {
         transformationMatrixResource_->Map(0, nullptr, reinterpret_cast<void**>(&wvpData));
         wvpData->WVP = wvpMatrix;
         wvpData->World = worldMatrix;
+        wvpData->WorldInverseTranspose =
+            Transpose(Inverse(worldMatrix));
         transformationMatrixResource_->Unmap(0, nullptr);
     }
 

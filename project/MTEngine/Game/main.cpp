@@ -39,9 +39,25 @@ namespace {
                 particleData);
 
             GetEditor()->RegisterGameObject(
-                "Particle Emitter",
+                "Particle System",
                 [this]() {
                     particleEditor_.Draw();
+                },
+                [this]() {
+                    return particleEditor_.DrawHierarchy();
+                },
+                [this](
+                    const MTEngine::DebugCamera& camera,
+                    float sceneX,
+                    float sceneY,
+                    float sceneWidth,
+                    float sceneHeight) {
+                    particleEditor_.DrawSceneOverlay(
+                        camera,
+                        sceneX,
+                        sceneY,
+                        sceneWidth,
+                        sceneHeight);
                 });
 
             previousFrameTime_ = Clock::now();
