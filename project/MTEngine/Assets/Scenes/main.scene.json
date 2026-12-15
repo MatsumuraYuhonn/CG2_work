@@ -17,9 +17,32 @@
                     0.0
                 ],
                 "scale": [
-                    1.6200000047683716,
-                    3.4700000286102295,
-                    1.4600000381469727
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            }
+        },
+        {
+            "id": 4,
+            "lightingMode": 4,
+            "modelPath": "MTEngine/Assets/Resources/terrain/terrain.obj",
+            "name": "terrain",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
                 ]
             }
         }

@@ -11,6 +11,12 @@ namespace MTEngine {
         float intensity;
     };
 
+    struct PointLight {
+        Vector4 color;
+        Vector3 position;
+        float intensity;
+    };
+
     struct CameraForGPU {
         Vector3 worldPosition;
         float padding;
@@ -90,6 +96,23 @@ namespace MTEngine {
 
         DirectionalLight* operator->() { return reinterpret_cast<DirectionalLight*>(mappedData_); }
         const DirectionalLight* operator->() const { return reinterpret_cast<const DirectionalLight*>(mappedData_); }
+    };
+
+
+    class PointLightConstantBuffer : public ConstantBuffer {
+    public: 
+
+        bool initialize(Microsoft::WRL::ComPtr<ID3D12Device> device);
+
+		PointLight* operator->() {
+            return reinterpret_cast<PointLight*>(mappedData_); 
+        }
+
+        const PointLight* operator->() const {
+			return reinterpret_cast<const PointLight*>(mappedData_);
+
+        }
+
     };
 
 }

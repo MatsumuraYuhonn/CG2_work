@@ -77,4 +77,9 @@ namespace MTEngine {
         return InitializeInternal(device, sizeof(DirectionalLight));
     }
 
+    bool PointLightConstantBuffer::initialize(Microsoft::WRL::ComPtr<ID3D12Device> device)
+    {
+        return InitializeInternal(device, sizeof(PointLight));
+    }
+
 }

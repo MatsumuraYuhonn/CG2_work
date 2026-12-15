@@ -95,6 +95,14 @@ namespace MTEngine {
         cameraBuffer_->padding = 0.0f;
 
 
+        if (!pointLightBuffer_.initialize(device_)) {
+            return false;
+        }
+
+		pointLightBuffer_->color = { 1.0f, 1.0f, 1.0f, 1.0f };
+		pointLightBuffer_->position = { 0.0f, 0.0f, 0.0f };
+		pointLightBuffer_->intensity = 1.0f;
+
         isInitialized_ = true;
         return true;
     }
@@ -105,74 +113,77 @@ namespace MTEngine {
             return;
         }
 
-        ImGui::Begin("Directional Light");
+        ImGui::Begin("Light Settings");
 
-        ImGui::ColorEdit3(
-            "Color",
-            &lightBuffer_->color.x);
+        if (ImGui::BeginTabBar("LightTabs")) {
 
-        ImGui::DragFloat(
-            "Direction X",
-            &lightBuffer_->direction.x,
-            0.01f,
-            -1.0f,
-            1.0f,
-            "%.2f",
-            ImGuiSliderFlags_AlwaysClamp);
+            if (ImGui::BeginTabItem("Directional Light")) {
 
-        ImGui::DragFloat(
-            "Direction Y",
-            &lightBuffer_->direction.y,
-            0.01f,
-            -1.0f,
-            1.0f,
-            "%.2f",
-            ImGuiSliderFlags_AlwaysClamp);
+                ImGui::ColorEdit3(
+                    "Color",
+                    &lightBuffer_->color.x);
 
-        ImGui::DragFloat(
-            "Direction Z",
-            &lightBuffer_->direction.z,
-            0.01f,
-            -1.0f,
-            1.0f,
-            "%.2f",
-            ImGuiSliderFlags_AlwaysClamp);
+                ImGui::DragFloat3(
+                    "Direction",
+                    &lightBuffer_->direction.x,
+                    0.01f,
+                    -1.0f,
+                    1.0f,
+                    "%.2f",
+                    ImGuiSliderFlags_AlwaysClamp);
 
-        if (ImGui::Button("Normalize Direction")) {
-            const float lengthSquared =
-                lightBuffer_->direction.x * lightBuffer_->direction.x +
-                lightBuffer_->direction.y * lightBuffer_->direction.y +
-                lightBuffer_->direction.z * lightBuffer_->direction.z;
+                ImGui::DragFloat(
+                    "Intensity",
+                    &lightBuffer_->intensity,
+                    0.01f,
+                    0.0f,
+                    5.0f,
+                    "%.2f",
+                    ImGuiSliderFlags_AlwaysClamp);
 
-            if (lengthSquared > 0.000001f) {
-                const float inverseLength = 1.0f / std::sqrt(lengthSquared);
-                lightBuffer_->direction.x *= inverseLength;
-                lightBuffer_->direction.y *= inverseLength;
-                lightBuffer_->direction.z *= inverseLength;
+                if (ImGui::Button("Reset Directional Light")) {
+                    lightBuffer_->color =
+                    { 1.0f, 1.0f, 1.0f, 1.0f };
+                    lightBuffer_->direction =
+                    { 0.0f, -1.0f, -1.0f };
+                    lightBuffer_->intensity = 1.0f;
+                }
+
+                ImGui::EndTabItem();
             }
-        }
 
-        ImGui::SameLine();
+            if (ImGui::BeginTabItem("Point Light")) {
 
-        if (ImGui::Button("Reverse Direction")) {
-            lightBuffer_->direction.x *= -1.0f;
-            lightBuffer_->direction.y *= -1.0f;
-            lightBuffer_->direction.z *= -1.0f;
-        }
+                ImGui::ColorEdit3(
+                    "Color",
+                    &pointLightBuffer_->color.x);
 
-        ImGui::DragFloat(
-            "Intensity",
-            &lightBuffer_->intensity,
-            0.01f,
-            0.0f,
-            5.0f,
-            "%.2f",
-            ImGuiSliderFlags_AlwaysClamp);
+                ImGui::DragFloat3(
+                    "Position",
+                    &pointLightBuffer_->position.x,
+                    0.1f);
 
-        if (ImGui::Button("Reset Light")) {
-            lightBuffer_->color = { 1.0f, 1.0f, 1.0f, 1.0f };
-            lightBuffer_->direction = { 0.0f, -1.0f, -1.0f };
-            lightBuffer_->intensity = 1.0f;
+                ImGui::DragFloat(
+                    "Intensity",
+                    &pointLightBuffer_->intensity,
+                    0.01f,
+                    0.0f,
+                    5.0f,
+                    "%.2f",
+                    ImGuiSliderFlags_AlwaysClamp);
+
+                if (ImGui::Button("Reset Point Light")) {
+                    pointLightBuffer_->color =
+                    { 1.0f, 1.0f, 1.0f, 1.0f };
+                    pointLightBuffer_->position =
+                    { 0.0f, 0.0f, 0.0f };
+                    pointLightBuffer_->intensity = 1.0f;
+                }
+
+                ImGui::EndTabItem();
+            }
+
+            ImGui::EndTabBar();
         }
 
         ImGui::End();
@@ -241,6 +252,9 @@ namespace MTEngine {
             5, cameraBuffer_.GetGPUVirtualAddress()
         );
 
+        commandList->SetGraphicsRootConstantBufferView(
+			6, pointLightBuffer_.GetGPUVirtualAddress()
+		);
 
         const Matrix4x4& view = camera.GetViewMatrix();
         const Matrix4x4& projection = camera.GetProjectionMatrix();
