@@ -22,6 +22,7 @@ namespace MTEngine {
 		std::string name; // モデルの名前
 		std::string modelPath; // モデルのパス
 		Transform transform; // オブジェクトの変換情報（位置、回転、スケール）
+		LightingMode lightingMode = LightingMode::BlinnPhong;
 
 		std::shared_ptr<Model> model; // モデルの共有ポインタ
 		ModelLoadState modelLoadState = ModelLoadState::Unloaded;

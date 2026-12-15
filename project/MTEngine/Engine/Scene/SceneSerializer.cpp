@@ -24,6 +24,10 @@ namespace MTEngine {
                 {"id", object.id},
                 {"name", object.name},
                 {"modelPath", object.modelPath },
+                {
+                    "lightingMode",
+                    static_cast<int32_t>(object.lightingMode)
+                },
 
                 {
                     "transform",
@@ -137,6 +141,18 @@ namespace MTEngine {
 
                 object.modelPath =
                     objectData.at("modelPath").get<std::string>();
+
+                const int32_t lightingMode = objectData.value(
+                    "lightingMode",
+                    static_cast<int32_t>(LightingMode::BlinnPhong));
+
+                if (
+                    lightingMode >= static_cast<int32_t>(LightingMode::None) &&
+                    lightingMode <= static_cast<int32_t>(LightingMode::BlinnPhong)) {
+
+                    object.lightingMode =
+                        static_cast<LightingMode>(lightingMode);
+                }
 
                 object.transform.translate = {
                     position.at(0).get<float>(),

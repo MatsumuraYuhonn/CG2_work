@@ -12,6 +12,13 @@
 namespace MTEngine {
 
     class TextureManager;
+    enum class LightingMode : int32_t {
+        None = 0,
+        Lambert = 1,
+        HalfLambert = 2,
+        Phong = 3,
+        BlinnPhong = 4,
+    };
 
     struct Material {
         Vector4 color;              // スプライトの色情報
@@ -21,7 +28,8 @@ namespace MTEngine {
         int32_t lightingMode;
         int32_t useTexture;
         int32_t isSelected;
-        float padding3[3];
+        float shininess;
+        float padding3[2];
     };
 
 }

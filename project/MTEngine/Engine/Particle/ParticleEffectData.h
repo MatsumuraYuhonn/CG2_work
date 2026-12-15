@@ -52,6 +52,13 @@ namespace MTEngine {
         bool billboard = true;
     };
 
+    struct ParticleFieldSettings {
+        Vector3 position{};
+        Vector3 size{ 1.0f, 1.0f, 1.0f };
+        Vector3 acceleration{};
+        bool isEnabled = true;
+    };
+
     struct ParticleEffectData {
         static constexpr int kCurrentVersion = 1;
         static constexpr uint32_t kMaximumParticleLimit = 4096;
@@ -91,6 +98,13 @@ namespace MTEngine {
             (std::max)(0.0f, data.particle.startSize);
         data.particle.endSize =
             (std::max)(0.0f, data.particle.endSize);
+    }
+
+    inline void ValidateParticleFieldSettings(
+        ParticleFieldSettings& field) {
+        field.size.x = (std::max)(0.0f, field.size.x);
+        field.size.y = (std::max)(0.0f, field.size.y);
+        field.size.z = (std::max)(0.0f, field.size.z);
     }
 
 }

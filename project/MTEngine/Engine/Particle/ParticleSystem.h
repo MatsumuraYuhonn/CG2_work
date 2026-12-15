@@ -31,6 +31,7 @@ namespace MTEngine {
     class ParticleSystem {
     public:
         using EmitterId = uint64_t;
+        using FieldId = uint64_t;
 
         bool Initialize(
             ID3D12Device* device,
@@ -221,6 +222,67 @@ namespace MTEngine {
             return &emitter->settings;
         }
 
+        FieldId CreateField(const ParticleFieldSettings& source) {
+            ParticleFieldSettings settings = source;
+            ValidateParticleFieldSettings(settings);
+
+            Field field;
+            field.id = nextFieldId_++;
+            field.settings = settings;
+            fields_.push_back(field);
+            return field.id;
+        }
+
+        bool RemoveField(FieldId fieldId) {
+            const auto iterator = std::find_if(
+                fields_.begin(),
+                fields_.end(),
+                [fieldId](const Field& field) {
+                    return field.id == fieldId;
+                });
+            if (iterator == fields_.end()) {
+                return false;
+            }
+            fields_.erase(iterator);
+            return true;
+        }
+
+        bool ApplyFieldSettings(
+            FieldId fieldId,
+            const ParticleFieldSettings& source) {
+            Field* field = FindField(fieldId);
+            if (!field) {
+                return false;
+            }
+
+            ParticleFieldSettings settings = source;
+            ValidateParticleFieldSettings(settings);
+            field->settings = settings;
+            return true;
+        }
+
+        std::vector<FieldId> GetFieldIds() const {
+            std::vector<FieldId> fieldIds;
+            fieldIds.reserve(fields_.size());
+            for (const Field& field : fields_) {
+                fieldIds.push_back(field.id);
+            }
+            return fieldIds;
+        }
+
+        const ParticleFieldSettings* GetFieldData(
+            FieldId fieldId) const {
+            const Field* field = FindField(fieldId);
+            if (!field) {
+                return nullptr;
+            }
+            return &field->settings;
+        }
+
+        void ClearFields() {
+            fields_.clear();
+        }
+
         void Update(float deltaTime) {
             if (!isInitialized_ || !isPlaying_) {
                 return;
@@ -269,12 +331,20 @@ namespace MTEngine {
                     continue;
                 }
                 particle.age += deltaTime;
-                particle.velocity.x +=
-                    emitter->settings.particle.acceleration.x * deltaTime;
-                particle.velocity.y +=
-                    emitter->settings.particle.acceleration.y * deltaTime;
-                particle.velocity.z +=
-                    emitter->settings.particle.acceleration.z * deltaTime;
+                Vector3 acceleration =
+                    emitter->settings.particle.acceleration;
+                for (const Field& field : fields_) {
+                    if (!field.settings.isEnabled ||
+                        !IsInsideField(particle.position, field.settings)) {
+                        continue;
+                    }
+                    acceleration.x += field.settings.acceleration.x;
+                    acceleration.y += field.settings.acceleration.y;
+                    acceleration.z += field.settings.acceleration.z;
+                }
+                particle.velocity.x += acceleration.x * deltaTime;
+                particle.velocity.y += acceleration.y * deltaTime;
+                particle.velocity.z += acceleration.z * deltaTime;
                 particle.position.x += particle.velocity.x * deltaTime;
                 particle.position.y += particle.velocity.y * deltaTime;
                 particle.position.z += particle.velocity.z * deltaTime;
@@ -483,6 +553,11 @@ namespace MTEngine {
             bool isPlaying = true;
         };
 
+        struct Field {
+            FieldId id = 0;
+            ParticleFieldSettings settings;
+        };
+
         struct ParticleInstanceData {
             Matrix4x4 world;
             Vector4 color;
@@ -520,6 +595,56 @@ namespace MTEngine {
                 return nullptr;
             }
             return &(*iterator);
+        }
+
+        Field* FindField(FieldId fieldId) {
+            const auto iterator = std::find_if(
+                fields_.begin(),
+                fields_.end(),
+                [fieldId](const Field& field) {
+                    return field.id == fieldId;
+                });
+            if (iterator == fields_.end()) {
+                return nullptr;
+            }
+            return &(*iterator);
+        }
+
+        const Field* FindField(FieldId fieldId) const {
+            const auto iterator = std::find_if(
+                fields_.begin(),
+                fields_.end(),
+                [fieldId](const Field& field) {
+                    return field.id == fieldId;
+                });
+            if (iterator == fields_.end()) {
+                return nullptr;
+            }
+            return &(*iterator);
+        }
+
+        static bool IsInsideField(
+            const Vector3& position,
+            const ParticleFieldSettings& field) {
+            const Vector3 halfSize{
+                field.size.x * 0.5f,
+                field.size.y * 0.5f,
+                field.size.z * 0.5f
+            };
+
+            if (position.x < field.position.x - halfSize.x ||
+                position.x > field.position.x + halfSize.x) {
+                return false;
+            }
+            if (position.y < field.position.y - halfSize.y ||
+                position.y > field.position.y + halfSize.y) {
+                return false;
+            }
+            if (position.z < field.position.z - halfSize.z ||
+                position.z > field.position.z + halfSize.z) {
+                return false;
+            }
+            return true;
         }
 
         uint32_t CalculateRequiredCapacity(
@@ -723,6 +848,7 @@ namespace MTEngine {
         TextureManager textureManager_;
         ParticleEffectData settings_;
         std::vector<Emitter> emitters_;
+        std::vector<Field> fields_;
         std::vector<Particle> particles_;
         std::mt19937 randomEngine_{ std::random_device{}() };
 
@@ -737,6 +863,7 @@ namespace MTEngine {
         void* cameraMappedData_ = nullptr;
 
         EmitterId nextEmitterId_ = 1;
+        FieldId nextFieldId_ = 1;
         uint32_t bufferParticleCapacity_ = 0;
         bool isInitialized_ = false;
         bool isPlaying_ = true;

@@ -58,6 +58,13 @@ namespace MTEngine {
 
 
 
+    bool CameraConstantBuffer::Initialize(Microsoft::WRL::ComPtr<ID3D12Device> device) {
+
+        return InitializeInternal(device, sizeof(CameraForGPU));
+
+    }
+
+
     bool MaterialConstantBuffer::Initialize(Microsoft::WRL::ComPtr<ID3D12Device> device) {
         return InitializeInternal(device, sizeof(Material));
     }
@@ -68,6 +75,11 @@ namespace MTEngine {
 
     bool DirectionalLightConstantBuffer::Initialize(Microsoft::WRL::ComPtr<ID3D12Device> device) {
         return InitializeInternal(device, sizeof(DirectionalLight));
+    }
+
+    bool PointLightConstantBuffer::initialize(Microsoft::WRL::ComPtr<ID3D12Device> device)
+    {
+        return InitializeInternal(device, sizeof(PointLight));
     }
 
 }

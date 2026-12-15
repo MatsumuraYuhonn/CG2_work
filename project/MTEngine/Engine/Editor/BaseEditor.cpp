@@ -36,8 +36,20 @@ namespace MTEngine {
 
     void BaseEditor::RegisterGameObject(
         const std::string& name,
-        std::function<void()> drawInspector) {
-        gameObjects_.push_back({ name, std::move(drawInspector) });
+        std::function<void()> drawInspector,
+        std::function<bool()> drawHierarchyChildren,
+        std::function<void(
+            const DebugCamera&,
+            float,
+            float,
+            float,
+            float)> drawSceneOverlay) {
+        gameObjects_.push_back({
+            name,
+            std::move(drawInspector),
+            std::move(drawHierarchyChildren),
+            std::move(drawSceneOverlay)
+        });
     }
 
     void BaseEditor::SetSelectedObjectName(const std::string& name) {
@@ -339,13 +351,43 @@ namespace MTEngine {
                 "##GameObject" +
                 std::to_string(selectionIndex);
 
-            if (ImGui::Selectable(
+            GameObjectEntry& gameObject = gameObjects_[index];
+            if (gameObject.drawHierarchyChildren) {
+                ImGuiTreeNodeFlags treeFlags =
+                    ImGuiTreeNodeFlags_DefaultOpen |
+                    ImGuiTreeNodeFlags_OpenOnArrow |
+                    ImGuiTreeNodeFlags_SpanAvailWidth;
+                if (selectedGameObjectIndex_ == selectionIndex) {
+                    treeFlags |= ImGuiTreeNodeFlags_Selected;
+                }
+
+                const bool isOpen = ImGui::TreeNodeEx(
+                    label.c_str(),
+                    treeFlags);
+                bool isSelected = false;
+                if (ImGui::IsItemClicked() &&
+                    !ImGui::IsItemToggledOpen()) {
+                    isSelected = true;
+                }
+                if (isOpen) {
+                    if (gameObject.drawHierarchyChildren()) {
+                        isSelected = true;
+                    }
+                    ImGui::TreePop();
+                }
+                if (isSelected) {
+                    selectedGameObjectIndex_ = selectionIndex;
+                    selectedObjectId_ = 0;
+                    isDebugCameraSelected_ = false;
+                    SetSelectedObjectName(gameObject.name);
+                }
+            } else if (ImGui::Selectable(
                 label.c_str(),
                 selectedGameObjectIndex_ == selectionIndex)) {
                 selectedGameObjectIndex_ = selectionIndex;
                 selectedObjectId_ = 0;
                 isDebugCameraSelected_ = false;
-                SetSelectedObjectName(gameObjects_[index].name);
+                SetSelectedObjectName(gameObject.name);
             }
         }
 
@@ -415,6 +457,20 @@ namespace MTEngine {
             ImGui::Image(
                 ImTextureRef(static_cast<ImTextureID>(sceneTextureHandle_.ptr)),
                 sceneSize);
+
+            if (debugCamera_ && selectedGameObjectIndex_ > 0 &&
+                selectedGameObjectIndex_ <= gameObjects_.size()) {
+                GameObjectEntry& selectedGameObject =
+                    gameObjects_[selectedGameObjectIndex_ - 1];
+                if (selectedGameObject.drawSceneOverlay) {
+                    selectedGameObject.drawSceneOverlay(
+                        *debugCamera_,
+                        scenePosition.x,
+                        scenePosition.y,
+                        sceneSize.x,
+                        sceneSize.y);
+                }
+            }
 
             SceneObject* selectedObject = nullptr;
             if (scene_ && selectedObjectId_ != 0) {
@@ -627,6 +683,33 @@ namespace MTEngine {
                 ImGui::TextWrapped(
                     "%s",
                     selectedObject->modelPath.c_str());
+
+                ImGui::Separator();
+                ImGui::Text("Lighting");
+
+                const char* lightingModeNames[] = {
+                    "None",
+                    "Lambert",
+                    "Half-Lambert",
+                    "Phong",
+                    "Blinn-Phong"
+                };
+
+                int lightingMode = static_cast<int>(
+                    selectedObject->lightingMode);
+
+                if (ImGui::Combo(
+                    "Lighting Mode",
+                    &lightingMode,
+                    lightingModeNames,
+                    IM_ARRAYSIZE(lightingModeNames))) {
+
+                    selectedObject->lightingMode =
+                        static_cast<LightingMode>(lightingMode);
+                    selectedObject->model.reset();
+                    selectedObject->modelLoadState =
+                        ModelLoadState::Unloaded;
+                }
 
             } else {
                 selectedObjectId_ = 0;

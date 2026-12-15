@@ -1,6 +1,7 @@
 #include "SceneRenderer.h"
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
 #include <memory>
 #include <string>
@@ -13,6 +14,10 @@
 #include "MTEngine/Engine/Graphics/PipelineManager.h"
 #include "MTEngine/Engine/Math/Matrix.h"
 #include "MTEngine/Engine/Scene/Scene.h"
+
+#ifdef USE_IMGUI
+#include "externals/imgui/imgui.h"
+#endif
 
 namespace MTEngine {
 
@@ -51,8 +56,10 @@ namespace MTEngine {
         }
 
         struct DrawBatch {
+            std::string batchKey;
             std::string modelPath;
             std::shared_ptr<Model> model;
+            LightingMode lightingMode = LightingMode::BlinnPhong;
             std::vector<SceneObject*> objects;
         };
 
@@ -79,8 +86,108 @@ namespace MTEngine {
         lightBuffer_->direction = { 0.0f, -1.0f, 1.0f };
         lightBuffer_->intensity = 1.0f;
 
+
+        if (!cameraBuffer_.Initialize(device)) {
+            return false;
+        }
+
+        cameraBuffer_->worldPosition = { 0.0f,0.0f,0.0f };
+        cameraBuffer_->padding = 0.0f;
+
+
+        if (!pointLightBuffer_.initialize(device_)) {
+            return false;
+        }
+
+		pointLightBuffer_->color = { 1.0f, 1.0f, 1.0f, 1.0f };
+		pointLightBuffer_->position = { 0.0f, 0.0f, 0.0f };
+		pointLightBuffer_->intensity = 1.0f;
+
         isInitialized_ = true;
         return true;
+    }
+
+    void SceneRenderer::DrawImGui() {
+#ifdef USE_IMGUI
+        if (!isInitialized_) {
+            return;
+        }
+
+        ImGui::Begin("Light Settings");
+
+        if (ImGui::BeginTabBar("LightTabs")) {
+
+            if (ImGui::BeginTabItem("Directional Light")) {
+
+                ImGui::ColorEdit3(
+                    "Color",
+                    &lightBuffer_->color.x);
+
+                ImGui::DragFloat3(
+                    "Direction",
+                    &lightBuffer_->direction.x,
+                    0.01f,
+                    -1.0f,
+                    1.0f,
+                    "%.2f",
+                    ImGuiSliderFlags_AlwaysClamp);
+
+                ImGui::DragFloat(
+                    "Intensity",
+                    &lightBuffer_->intensity,
+                    0.01f,
+                    0.0f,
+                    5.0f,
+                    "%.2f",
+                    ImGuiSliderFlags_AlwaysClamp);
+
+                if (ImGui::Button("Reset Directional Light")) {
+                    lightBuffer_->color =
+                    { 1.0f, 1.0f, 1.0f, 1.0f };
+                    lightBuffer_->direction =
+                    { 0.0f, -1.0f, -1.0f };
+                    lightBuffer_->intensity = 1.0f;
+                }
+
+                ImGui::EndTabItem();
+            }
+
+            if (ImGui::BeginTabItem("Point Light")) {
+
+                ImGui::ColorEdit3(
+                    "Color",
+                    &pointLightBuffer_->color.x);
+
+                ImGui::DragFloat3(
+                    "Position",
+                    &pointLightBuffer_->position.x,
+                    0.1f);
+
+                ImGui::DragFloat(
+                    "Intensity",
+                    &pointLightBuffer_->intensity,
+                    0.01f,
+                    0.0f,
+                    5.0f,
+                    "%.2f",
+                    ImGuiSliderFlags_AlwaysClamp);
+
+                if (ImGui::Button("Reset Point Light")) {
+                    pointLightBuffer_->color =
+                    { 1.0f, 1.0f, 1.0f, 1.0f };
+                    pointLightBuffer_->position =
+                    { 0.0f, 0.0f, 0.0f };
+                    pointLightBuffer_->intensity = 1.0f;
+                }
+
+                ImGui::EndTabItem();
+            }
+
+            ImGui::EndTabBar();
+        }
+
+        ImGui::End();
+#endif
     }
 
     void SceneRenderer::Draw(
@@ -109,18 +216,24 @@ namespace MTEngine {
                 continue;
             }
 
-            const auto batchIterator = batchIndices.find(object.modelPath);
+            const std::string batchKey =
+                object.modelPath + "#" +
+                std::to_string(static_cast<int32_t>(object.lightingMode));
+
+            const auto batchIterator = batchIndices.find(batchKey);
             if (batchIterator != batchIndices.end()) {
                 batches[batchIterator->second].objects.push_back(&object);
                 continue;
             }
 
             DrawBatch batch;
+            batch.batchKey = batchKey;
             batch.modelPath = object.modelPath;
             batch.model = object.model;
+            batch.lightingMode = object.lightingMode;
             batch.objects.push_back(&object);
 
-            batchIndices.emplace(object.modelPath, batches.size());
+            batchIndices.emplace(batchKey, batches.size());
             batches.push_back(std::move(batch));
         }
 
@@ -131,6 +244,17 @@ namespace MTEngine {
         commandList->SetGraphicsRootConstantBufferView(
             2,
             lightBuffer_.GetGPUVirtualAddress());
+
+
+        cameraBuffer_->worldPosition = camera.GetPosition();
+
+        commandList->SetGraphicsRootConstantBufferView(
+            5, cameraBuffer_.GetGPUVirtualAddress()
+        );
+
+        commandList->SetGraphicsRootConstantBufferView(
+			6, pointLightBuffer_.GetGPUVirtualAddress()
+		);
 
         const Matrix4x4& view = camera.GetViewMatrix();
         const Matrix4x4& projection = camera.GetProjectionMatrix();
@@ -148,7 +272,7 @@ namespace MTEngine {
             }
 
             if (!EnsureInstanceBuffer(
-                batch.modelPath,
+                batch.batchKey,
                 batch.objects.size())) {
 
                 Log("Failed to create instance buffer: " +
@@ -157,7 +281,7 @@ namespace MTEngine {
             }
 
             InstanceBuffer& instanceBuffer =
-                instanceBuffers_.at(batch.modelPath);
+                instanceBuffers_.at(batch.batchKey);
 
             void* mappedData = nullptr;
             const D3D12_RANGE readRange{ 0, 0 };
@@ -185,6 +309,8 @@ namespace MTEngine {
 
                 transformations[index].World = world;
                 transformations[index].WVP = Multiply(worldView, projection);
+                transformations[index].WorldInverseTranspose =
+                    Transpose(Inverse(world));
             }
 
             const D3D12_RANGE writtenRange{
@@ -196,6 +322,8 @@ namespace MTEngine {
             commandList->SetGraphicsRootShaderResourceView(
                 4,
                 instanceBuffer.resource->GetGPUVirtualAddress());
+
+            batch.model->SetLightingMode(batch.lightingMode);
 
             batch.model->DrawTexturedInstanced(
                 commandList,
@@ -219,7 +347,11 @@ namespace MTEngine {
             return false;
         }
 
-        const auto cachedModel = modelCache_.find(object.modelPath);
+        const std::string modelCacheKey =
+            object.modelPath + "#" +
+            std::to_string(static_cast<int32_t>(object.lightingMode));
+
+        const auto cachedModel = modelCache_.find(modelCacheKey);
         if (cachedModel != modelCache_.end()) {
             object.model = cachedModel->second;
             object.modelLoadState = ModelLoadState::Loaded;
@@ -271,7 +403,9 @@ namespace MTEngine {
             return false;
         }
 
-        modelCache_.emplace(object.modelPath, model);
+        model->SetLightingMode(object.lightingMode);
+
+        modelCache_.emplace(modelCacheKey, model);
         object.model = std::move(model);
         object.modelLoadState = ModelLoadState::Loaded;
         return true;

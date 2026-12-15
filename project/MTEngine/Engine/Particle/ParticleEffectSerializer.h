@@ -5,6 +5,7 @@
 #include <string>
 #include <system_error>
 #include <utility>
+#include <vector>
 
 #include "MTEngine/Engine/Particle/ParticleEffectData.h"
 #include "MTEngine/Engine/externals/json.hpp"
@@ -16,6 +17,14 @@ namespace MTEngine {
         static bool Save(
             const std::string& filePath,
             const ParticleEffectData& source) {
+            const std::vector<ParticleFieldSettings> fields;
+            return Save(filePath, source, fields);
+        }
+
+        static bool Save(
+            const std::string& filePath,
+            const ParticleEffectData& source,
+            const std::vector<ParticleFieldSettings>& fields) {
 
             if (filePath.empty()) {
                 return false;
@@ -55,6 +64,16 @@ namespace MTEngine {
                 {"blendMode", BlendModeToString(data.render.blendMode)},
                 {"billboard", data.render.billboard}
             };
+            root["fields"] = nlohmann::json::array();
+            for (ParticleFieldSettings field : fields) {
+                ValidateParticleFieldSettings(field);
+                root["fields"].push_back({
+                    {"position", ToJson(field.position)},
+                    {"size", ToJson(field.size)},
+                    {"acceleration", ToJson(field.acceleration)},
+                    {"enabled", field.isEnabled}
+                });
+            }
 
             const std::filesystem::path path(filePath);
             std::error_code error;
@@ -77,6 +96,14 @@ namespace MTEngine {
         static bool Load(
             const std::string& filePath,
             ParticleEffectData& destination) {
+            std::vector<ParticleFieldSettings> fields;
+            return Load(filePath, destination, fields);
+        }
+
+        static bool Load(
+            const std::string& filePath,
+            ParticleEffectData& destination,
+            std::vector<ParticleFieldSettings>& destinationFields) {
 
             std::ifstream file(filePath);
             if (!file.is_open()) {
@@ -140,8 +167,25 @@ namespace MTEngine {
                 loaded.render.billboard =
                     render.at("billboard").get<bool>();
 
+                std::vector<ParticleFieldSettings> loadedFields;
+                const auto fieldsIterator = root.find("fields");
+                if (fieldsIterator != root.end()) {
+                    for (const nlohmann::json& fieldJson : *fieldsIterator) {
+                        ParticleFieldSettings field;
+                        field.position =
+                            ReadVector3(fieldJson.at("position"));
+                        field.size = ReadVector3(fieldJson.at("size"));
+                        field.acceleration =
+                            ReadVector3(fieldJson.at("acceleration"));
+                        field.isEnabled = fieldJson.value("enabled", true);
+                        ValidateParticleFieldSettings(field);
+                        loadedFields.push_back(field);
+                    }
+                }
+
                 ValidateParticleEffectData(loaded);
                 destination = std::move(loaded);
+                destinationFields = std::move(loadedFields);
                 return true;
             }
             catch (const nlohmann::json::exception&) {

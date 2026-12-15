@@ -11,6 +11,17 @@ namespace MTEngine {
         float intensity;
     };
 
+    struct PointLight {
+        Vector4 color;
+        Vector3 position;
+        float intensity;
+    };
+
+    struct CameraForGPU {
+        Vector3 worldPosition;
+        float padding;
+    };
+
 }
 
 // 定数バッファの基底クラス。リソースの作成とマッピングを管理する
@@ -38,6 +49,22 @@ namespace MTEngine {
 
         Microsoft::WRL::ComPtr<ID3D12Resource> resource_;
         void* mappedData_;
+    };
+
+    class CameraConstantBuffer : public ConstantBuffer {
+
+    public:
+
+        bool Initialize(Microsoft::WRL::ComPtr<ID3D12Device> device);
+
+        CameraForGPU* operator->() {
+            return reinterpret_cast<CameraForGPU*>(mappedData_);
+        }
+        
+        const CameraForGPU* operator->() const {
+            return reinterpret_cast<const CameraForGPU*>(mappedData_);
+        }
+
     };
 
     struct Material;
@@ -69,6 +96,23 @@ namespace MTEngine {
 
         DirectionalLight* operator->() { return reinterpret_cast<DirectionalLight*>(mappedData_); }
         const DirectionalLight* operator->() const { return reinterpret_cast<const DirectionalLight*>(mappedData_); }
+    };
+
+
+    class PointLightConstantBuffer : public ConstantBuffer {
+    public: 
+
+        bool initialize(Microsoft::WRL::ComPtr<ID3D12Device> device);
+
+		PointLight* operator->() {
+            return reinterpret_cast<PointLight*>(mappedData_); 
+        }
+
+        const PointLight* operator->() const {
+			return reinterpret_cast<const PointLight*>(mappedData_);
+
+        }
+
     };
 
 }
