@@ -8,9 +8,17 @@ struct DirectionalLight
     float intensity;
 };
 
+struct PointLight
+{
+    float4 color;
+    float3 position;
+    float intensity;
+};
+
 // 定数バッファの定義
 ConstantBuffer<Material> gMaterial : register(b0);
 ConstantBuffer<DirectionalLight> gDirectionalLight : register(b2);
+ConstantBuffer<PointLight> gPointLight : register(b4);
 
 // テクスチャとサンプラー
 Texture2D<float4> gTexture : register(t0);
@@ -50,6 +58,8 @@ PixelShaderOutput main(VertexShaderOutput input)
         float3 lightDirection =
         normalize(-gDirectionalLight.direction);
 
+        float3 pointLightDirection = normalize(gPointLight.position - input.worldPosition);
+        
         float NdotL = dot(normal, lightDirection);
         float cos = 0.0f;
         
@@ -93,10 +103,15 @@ PixelShaderOutput main(VertexShaderOutput input)
         }
         else if (gMaterial.lightingMode == 4)
         {
+            
+            // ========================================
+            // ダイレクションライト
+            // ========================================
+            
             // Blinn-Phongライティング計算
             float diffuseFactor = saturate(NdotL);
 
-            float3 diffuseColor =
+            float3 diffuseDirectionalLight =
                 gMaterial.color.rgb *
                 textureColor.rgb *
                 gDirectionalLight.color.rgb *
@@ -119,12 +134,45 @@ PixelShaderOutput main(VertexShaderOutput input)
                 specularFactor = pow(NdotH, gMaterial.shininess);
             }
 
-            float3 specularColor =
+            float3 specularDirectionalLight =
                 gDirectionalLight.color.rgb *
                 specularFactor *
                 gDirectionalLight.intensity;
 
-            output.color.rgb = diffuseColor + specularColor;
+            
+            
+            // ========================================
+            // ポイントライト
+            // ========================================
+            
+             // 法線とポイントライト方向の内積
+            float diffusePointFactor =saturate(dot(normal, pointLightDirection));
+
+            // ポイントライトの拡散反射
+            float3 diffusePointLight =gMaterial.color.rgb *textureColor.rgb *gPointLight.color.rgb *diffusePointFactor *gPointLight.intensity;
+
+            // ポイントライト方向と視線方向の中間ベクトル
+            float3 pointHalfVector =normalize(pointLightDirection +viewDirection);
+
+            // ポイントライトの鏡面反射係数
+            float specularPointFactor = 0.0f;
+
+            if (diffusePointFactor > 0.0f)
+            {
+                float pointNdotH =
+            saturate(
+                dot(normal, pointHalfVector));
+
+                specularPointFactor =
+            pow(
+                pointNdotH,
+                gMaterial.shininess);
+            }
+            
+            // ポイントライトの鏡面反射
+            float3 specularPointLight =gPointLight.color.rgb *specularPointFactor * gPointLight.intensity;
+            
+            output.color.rgb = diffuseDirectionalLight + specularDirectionalLight + diffusePointLight + specularPointLight;
             output.color.a = gMaterial.color.a * textureColor.a;
         }
         else

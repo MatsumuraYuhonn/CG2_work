@@ -54,6 +54,7 @@ namespace MTEngine {
         TextureManager textureManager_;
         DirectionalLightConstantBuffer lightBuffer_; 
         CameraConstantBuffer cameraBuffer_;
+		PointLightConstantBuffer pointLightBuffer_;
         PipelineManager* pipelineManager_ = nullptr;
         std::unordered_map<std::string, std::shared_ptr<Model>> modelCache_;
         std::unordered_map<std::string, InstanceBuffer> instanceBuffers_;
