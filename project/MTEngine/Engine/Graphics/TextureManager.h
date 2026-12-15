@@ -5,6 +5,7 @@
 #include <unordered_map>
 #include <vector>
 #include "externals/DirectXTex/DirectXTex.h"
+#include "MTEngine/Engine/Math/Vector.h"
 
 namespace MTEngine {
 
@@ -37,6 +38,12 @@ namespace MTEngine {
         bool TryGetGPUDescriptorHandle(
             const std::string& filePath,
             D3D12_GPU_DESCRIPTOR_HANDLE& handle) const;
+
+        // 読み込み済みテクスチャのピクセルサイズを取得する。
+        // 未読み込みの場合はfalseを返す。
+        bool TryGetTextureSize(
+            const std::string& filePath,
+            Vector2& textureSize) const;
 
     private:
         // テクスチャファイルをロード
